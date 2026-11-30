@@ -81,6 +81,7 @@ function App() {
           onBack={() => setSignedInScreen('menu')}
           onSignOut={handleSignOut}
           onAccountDelete={handleAccountDelete}
+          onDataDelete={() => setSignedInScreen('menu')}
         />
       ) : user ? (
         <HomeScreen

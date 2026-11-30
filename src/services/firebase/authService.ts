@@ -76,3 +76,13 @@ export async function deleteUser() {
   await deleteUserData(user.uid);
   return firebaseDeleteUser(user);
 }
+
+export async function deleteData() {
+  //dapatin user sama sekalian validasi yang didelete itu data user diri sendiri
+  const user = getAuthSafe()?.currentUser;
+  if (!user) {
+    throw new Error('No user is signed in.');
+  }
+  //hapus data user
+  return await deleteUserData(user.uid);
+}

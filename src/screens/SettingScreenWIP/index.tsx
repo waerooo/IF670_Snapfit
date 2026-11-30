@@ -14,11 +14,12 @@ import Button from '../../components/common/Button';
 import {PALETTE, RADIUS, SPACING, TYPOGRAPHY} from '../../constants';
 import {MOCK_STATISTICS} from '../../constants/mockData';
 import type {RootScreenProps} from '../../navigation/types';
-import { signOut } from '../../services/firebase/authService';
+import { signOut, deleteUser, deleteData } from '../../services/firebase/authService';
 
 interface SettingsScreenProps {
   onBack: () => void;
   onAccountDelete: () => void;
+  onDataDelete: () => void;
   onSignOut?: () => void;
 }
 
@@ -41,12 +42,14 @@ const SwitchRow: React.FC<{
 const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
   onBack,
   onAccountDelete,
+  onDataDelete,
   onSignOut
 }) => {
   // TODO: simpan pengaturan audio (AsyncStorage atau Firebase) bila diperlukan
   const [soundEffect, setSoundEffect] = useState(true);
   const [backgroundMusic, setBackgroundMusic] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [confirmDataDelete, setConfirmDataDelete] = useState(false);
+  const [confirmAccountDelete, setConfirmAccountDelete] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -55,7 +58,7 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
       try {
         await signOut();
       } catch (e) {
-        console.warn('[ProfileScreen] SignOut error (proceeding to reset local state):', e);
+        console.warn('[SettingScreen] SignOut error (proceeding to reset local state):', e);
       } finally {
         setIsLoggingOut(false);
         if (onSignOut) {
@@ -66,12 +69,46 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
       }
     };
 
-  const handleDeleteData = () => {
-    // TODO: panggil fungsi hapus data dari backend (belum ada di databaseService)
-    setConfirmDelete(false);
+  const handleDeleteData = async () => {
+    //prevent action
+    setIsDeleting(true);
+    //delete data
+    try {
+      await deleteData();
+    }
+    catch(e) {
+      console.warn('[SettingScreen] Data delete error: ', e);
+    }
+    finally {
+      setIsDeleting(false);
+      //navigasi
+      if (onDataDelete)
+        onDataDelete();
+      else {
+        onBack();
+      }
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    //prevent action
+    setIsDeleting(true);
     //delete akun
-    //navigasi
-    onAccountDelete();
+    try {
+      await deleteUser();
+    }
+    catch(e) {
+      console.warn('[SettingScreen] User delete error: ', e);
+    }
+    finally {
+      setIsDeleting(false);
+      //navigasi
+      if (onAccountDelete)
+        onAccountDelete();
+      else {
+        onBack();
+      }
+    }
   };
 
   return (
@@ -120,14 +157,14 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
           <Button
             title="Hapus Data User"
             variant="thickDestructiveDark"
-            onPress={() => setConfirmDelete(true)}
+            onPress={() => setConfirmDataDelete(true)}
             disabled = {isLoggingOut || isDeleting}
           />
-          {/*tombol untuk buka modal untuk konfirmasi penghapusan data user*/}
+          {/*tombol untuk buka modal untuk konfirmasi penghapusan akun user*/}
           <Button
             title="Hapus Akun User"
             variant="thickDestructive"
-            onPress={() => setConfirmDelete(true)}
+            onPress={() => setConfirmAccountDelete(true)}
             disabled = {isLoggingOut || isDeleting}
           />
         </View>
@@ -138,10 +175,10 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
 
       {/* Dialog konfirmasi hapus data */}
       <Modal
-        visible={confirmDelete}
+        visible={confirmDataDelete}
         transparent
         animationType="fade"
-        onRequestClose={() => setConfirmDelete(false)}>
+        onRequestClose={() => setConfirmDataDelete(false)}>
         <View style={styles.overlay}>
           <View style={styles.dialog}>
             <Text style={styles.dialogIcon}>⚠️</Text>
@@ -154,11 +191,42 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
               title="Yes, delete everything"
               variant="destructive"
               onPress={handleDeleteData}
+              disabled = {isLoggingOut || isDeleting}
             />
             <Button
               title="Cancel"
               variant="outline"
-              onPress={() => setConfirmDelete(false)}
+              onPress={() => setConfirmDataDelete(false)}
+              disabled = {isLoggingOut || isDeleting}
+            />
+          </View>
+        </View>
+      </Modal>
+
+      {/* Dialog konfirmasi hapus akun */}
+      <Modal
+        visible={confirmAccountDelete}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setConfirmAccountDelete(false)}>
+        <View style={styles.overlay}>
+          <View style={styles.dialog}>
+            <Text style={styles.dialogIcon}>⚠️</Text>
+            <Text style={styles.dialogTitle}>Delete your account?</Text>
+            <Text style={styles.dialogText}>
+              Your data and account will be lost forever. To play again, you will need to create a new account.
+            </Text>
+            <Button
+              title="Yes, delete everything"
+              variant="destructive"
+              onPress={handleDeleteAccount}
+              disabled = {isLoggingOut || isDeleting}
+            />
+            <Button
+              title="Cancel"
+              variant="outline"
+              onPress={() => setConfirmAccountDelete(false)}
+              disabled = {isLoggingOut || isDeleting}
             />
           </View>
         </View>
