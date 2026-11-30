@@ -37,7 +37,7 @@ function getPasswordErrorMessage(error: unknown): string {
     case 'auth/network-request-failed':
       return 'Tidak dapat terhubung. Periksa koneksi internet.';
     default:
-      return 'Gagal hapus. Silakan coba lagi.';
+      return 'Gagal menghapus. Silakan coba lagi.';
   }
 }
 
@@ -123,7 +123,7 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
     setIsDeleting(true);
     //check for empty string
     if (password === "") {
-      setErrorMessage('Isikan password anda');
+      setErrorMessage('Isikan kata sandi anda');
       setIsDeleting(false);
       return;
     }
@@ -217,19 +217,18 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
         <View style={styles.overlay}>
           <View style={styles.dialog}>
             <Text style={styles.dialogIcon}>⚠️</Text>
-            <Text style={styles.dialogTitle}>Delete all your data?</Text>
+            <Text style={styles.dialogTitle}>Hapus data anda?</Text>
             <Text style={styles.dialogText}>
-              Your streak, poses, and achievements will be permanently removed.
-              This can't be undone.
+              Semua data (streak, poses, achievements) akan terhapus permanen.
             </Text>
             <Button
-              title="Yes, delete everything"
+              title="Hapus data"
               variant="destructive"
               onPress={handleDeleteData}
               disabled = {isLoggingOut || isDeleting}
             />
             <Button
-              title="Cancel"
+              title="Batalkan"
               variant="outline"
               onPress={() => setConfirmDataDelete(false)}
               disabled = {isLoggingOut || isDeleting}
@@ -247,9 +246,9 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
         <View style={styles.overlay}>
           <View style={styles.dialog}>
             <Text style={styles.dialogIcon}>⚠️</Text>
-            <Text style={styles.dialogTitle}>Delete your account?</Text>
+            <Text style={styles.dialogTitle}>Hapus akun anda?</Text>
             <Text style={styles.dialogText}>
-              Your data and account will be lost forever. To play again, you will need to create a new account.
+              Akun dan data anda akan terhapus. Untuk memainkannya lagi, anda perlu membuat akun baru.
             </Text>
             <View style={styles.passwordField}>
               <TextInput
@@ -287,15 +286,15 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
               </Text>
             ) : null}
             <Button
-              title="Yes, delete everything"
+              title="Hapus Akun"
               variant="destructive"
               onPress={handleDeleteAccount}
               disabled = {isLoggingOut || isDeleting}
             />
             <Button
-              title="Cancel"
+              title="Batalkan"
               variant="outline"
-              onPress={() => setConfirmAccountDelete(false)}
+              onPress={() => {setConfirmAccountDelete(false); setPassword('')}}
               disabled = {isLoggingOut || isDeleting}
             />
           </View>
