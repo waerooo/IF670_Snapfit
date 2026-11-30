@@ -42,11 +42,13 @@ function getPasswordErrorMessage(error: unknown): string {
 }
 
 interface SettingsScreenProps {
+  userId: string;
   onBack: () => void;
   onAccountDelete: () => void;
   onDataDelete: () => void;
   onSignOut?: () => void;
 }
+
 
 const SwitchRow: React.FC<{
   label: string;
@@ -65,6 +67,7 @@ const SwitchRow: React.FC<{
 );
 
 const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
+  userId,
   onBack,
   onAccountDelete,
   onDataDelete,
@@ -80,22 +83,25 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
   const [password, setPassword] = useState('');
   const [errorMessage, setErrorMessage] = useState('');
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
+  
+  //check if current user is guest
+  const isGuest = userId === 'guest-player';
 
-    const handleLogout = async () => {
-      setIsLoggingOut(true);
-      try {
-        await signOut();
-      } catch (e) {
-        console.warn('[SettingScreen] SignOut error (proceeding to reset local state):', e);
-      } finally {
-        setIsLoggingOut(false);
-        if (onSignOut) {
-          onSignOut();
-        } else {
-          onBack();
-        }
+  const handleLogout = async () => {
+    setIsLoggingOut(true);
+    try {
+      await signOut();
+    } catch (e) {
+      console.warn('[SettingScreen] SignOut error (proceeding to reset local state):', e);
+    } finally {
+      setIsLoggingOut(false);
+      if (onSignOut) {
+        onSignOut();
+      } else {
+        onBack();
       }
-    };
+    }
+  };
 
   const handleDeleteData = async () => {
     //prevent action
@@ -189,19 +195,37 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
             disabled = {isLoggingOut || isDeleting}
           />
           {/*tombol untuk buka modal untuk konfirmasi penghapusan data user*/}
-          <Button
+          {isGuest ?
+            (<Button
+            title="Tidak Bisa Hapus Data"
+            variant="thickDestructiveDark"
+            onPress={() => {}}
+            disabled = {isLoggingOut || isDeleting}
+          />)
+            :
+            (<Button
             title="Hapus Data User"
             variant="thickDestructiveDark"
             onPress={() => setConfirmDataDelete(true)}
             disabled = {isLoggingOut || isDeleting}
-          />
+          />)
+          }
           {/*tombol untuk buka modal untuk konfirmasi penghapusan akun user*/}
-          <Button
+          {isGuest ?
+            (<Button
+            title="Tidak Bisa Hapus Akun"
+            variant="thickDestructive"
+            onPress={() => {}}
+            disabled = {isLoggingOut || isDeleting}
+            />)
+            :
+            (<Button
             title="Hapus Akun User"
             variant="thickDestructive"
             onPress={() => setConfirmAccountDelete(true)}
             disabled = {isLoggingOut || isDeleting}
-          />
+            />)
+          }
         </View>
         
 

@@ -78,6 +78,7 @@ function App() {
         />
       ) : user && signedInScreen === 'settings' ? (
         <SettingsScreenWIP
+          userId = {user.uid}
           onBack={() => setSignedInScreen('menu')}
           onSignOut={handleSignOut}
           onAccountDelete={handleAccountDelete}
