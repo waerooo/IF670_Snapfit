@@ -11,10 +11,35 @@ import {
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import Button from '../../components/common/Button';
-import {PALETTE, RADIUS, SPACING, TYPOGRAPHY} from '../../constants';
+import {COLORS, PALETTE, RADIUS, SPACING, TYPOGRAPHY} from '../../constants';
 import {MOCK_STATISTICS} from '../../constants/mockData';
 import type {RootScreenProps} from '../../navigation/types';
 import { signOut, deleteUser, deleteData } from '../../services/firebase/authService';
+
+function getPasswordErrorMessage(error: unknown): string {
+  const code =
+    typeof error === 'object' && error !== null && 'code' in error
+      ? error.code
+      : undefined;
+
+  if (!code) {
+    return 'Unknown Error';
+  }
+
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+      return 'Password salah';
+    case 'auth/user-disabled':
+      return 'Akun ini dinonaktifkan.';
+    case 'auth/too-many-requests':
+      return 'Terlalu banyak percobaan masuk. Coba lagi nanti.';
+    case 'auth/network-request-failed':
+      return 'Tidak dapat terhubung. Periksa koneksi internet.';
+    default:
+      return 'Gagal hapus. Silakan coba lagi.';
+  }
+}
 
 interface SettingsScreenProps {
   onBack: () => void;
@@ -52,6 +77,9 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
   const [confirmAccountDelete, setConfirmAccountDelete] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [password, setPassword] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
+  const [isPasswordVisible, setIsPasswordVisible] = useState(false);
 
     const handleLogout = async () => {
       setIsLoggingOut(true);
@@ -93,21 +121,28 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
   const handleDeleteAccount = async () => {
     //prevent action
     setIsDeleting(true);
+    //check for empty string
+    if (password === "") {
+      setErrorMessage('Isikan password anda');
+      setIsDeleting(false);
+      return;
+    }
     //delete akun
     try {
-      await deleteUser();
-    }
-    catch(e) {
-      console.warn('[SettingScreen] User delete error: ', e);
-    }
-    finally {
-      setIsDeleting(false);
+      setErrorMessage('');
+      await deleteUser(password);
       //navigasi
       if (onAccountDelete)
         onAccountDelete();
       else {
         onBack();
       }
+    }
+    catch(e) {
+      setErrorMessage(getPasswordErrorMessage(e));
+    }
+    finally {
+      setIsDeleting(false);
     }
   };
 
@@ -216,6 +251,41 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
             <Text style={styles.dialogText}>
               Your data and account will be lost forever. To play again, you will need to create a new account.
             </Text>
+            <View style={styles.passwordField}>
+              <TextInput
+                accessibilityLabel="Kata sandi"
+                autoCapitalize="none"
+                autoComplete="password"
+                onChangeText={value => {
+                  setPassword(value);
+                  setErrorMessage('');
+                }}
+                placeholder="Masukkan kata sandi"
+                placeholderTextColor="#77778A"
+                returnKeyType="go"
+                secureTextEntry={!isPasswordVisible}
+                style={styles.passwordInput}
+                testID="login-password"
+                textContentType="password"
+                value={password}
+              />
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  isPasswordVisible ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'
+                }
+                onPress={() => setIsPasswordVisible(visible => !visible)}
+                style={styles.visibilityButton}>
+                <Text style={styles.visibilityText}>
+                  {isPasswordVisible ? 'Sembunyikan' : 'Lihat'}
+                </Text>
+              </Pressable>
+            </View>
+            {errorMessage ? (
+              <Text accessibilityLiveRegion="polite" style={styles.error}>
+                {errorMessage}
+              </Text>
+            ) : null}
             <Button
               title="Yes, delete everything"
               variant="destructive"
@@ -327,6 +397,33 @@ const styles = StyleSheet.create({
     color: PALETTE.ink,
     textAlign: 'center',
   },
+  label: { color: COLORS.text, fontSize: 14, fontWeight: '600', marginBottom: 8 },
+  passwordField: {
+    minHeight: 52,
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#111120',
+    borderRadius: 12,
+    marginBottom: 8,
+  },
+  passwordInput: {
+    flex: 1,
+    color: '#000000',
+    fontSize: 15,
+    paddingHorizontal: 14,
+    paddingVertical: 14,
+  },
+  visibilityButton: { paddingHorizontal: 12, paddingVertical: 12 },
+  visibilityText: { color: COLORS.primary, fontSize: 13, fontWeight: '600' },
+  error: {
+    color: COLORS.dangerPrimary,
+    fontSize: 16,
+    fontWeight: '400',
+    lineHeight: 18,
+    marginTop: 8,
+    marginBottom: 8,
+  }
 });
 
 export default SettingsScreenWIP;
