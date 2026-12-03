@@ -13,10 +13,17 @@ interface HomeScreenProps {
   email: string;
   onOpenProfile: () => void;
   onStartGame: () => void;
-  onOpenSetting: () => void;
+  onOpenSetting?: () => void;
+  onOpenStatistics?: () => void;
 }
 
-function HomeScreen({ email, onOpenProfile, onStartGame, onOpenSetting }: HomeScreenProps) {
+function HomeScreen({
+  email,
+  onOpenProfile,
+  onStartGame,
+  onOpenSetting,
+  onOpenStatistics,
+}: HomeScreenProps) {
   const displayName = email.split('@')[0] || 'SnapFit';
   const avatarLetter = displayName.charAt(0).toUpperCase();
 
@@ -28,18 +35,28 @@ function HomeScreen({ email, onOpenProfile, onStartGame, onOpenSetting }: HomeSc
             <Text style={styles.brandMarkText}>S</Text>
           </View>
           <Text style={styles.appName}>{SNAP_FIT_APP_NAME}</Text>
-          <View style={styles.settingsBox}>
-            <Pressable
-            style={({pressed}) => [styles.settingsButtonDefault, pressed && styles.settingsButtonPressed]}
-            onPress={onOpenSetting}
-            >
-              {({pressed}) => (
-                <Text style={[styles.settingsDefault, pressed && styles.settingsPressed]}>
-                  Settings
-                </Text>
-              )}
-            </Pressable>
-          </View>
+          {onOpenSetting ? (
+            <View style={styles.settingsBox}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={onOpenSetting}
+                style={({pressed}) => [
+                  styles.settingsButtonDefault,
+                  pressed && styles.settingsButtonPressed,
+                ]}
+                testID="menu-settings">
+                {({pressed}) => (
+                  <Text
+                    style={[
+                      styles.settingsDefault,
+                      pressed && styles.settingsPressed,
+                    ]}>
+                    Settings
+                  </Text>
+                )}
+              </Pressable>
+            </View>
+          ) : null}
         </View>
 
         <Text style={styles.greeting}>Halo, {displayName}!</Text>
@@ -69,13 +86,36 @@ function HomeScreen({ email, onOpenProfile, onStartGame, onOpenSetting }: HomeSc
             <Text style={styles.avatarText}>{avatarLetter}</Text>
           </View>
           <View style={styles.profileCopy}>
-            <Text style={styles.profileTitle}>Profil & Statistik</Text>
+            <Text style={styles.profileTitle}>Profil & Ringkasan</Text>
             <Text style={styles.profileDescription}>
-              Lihat progres dan catatan permainan kamu.
+              Lihat akun dan ringkasan statistik permainan kamu.
             </Text>
           </View>
           <Text style={styles.chevron}>›</Text>
         </Pressable>
+
+        {onOpenStatistics ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={onOpenStatistics}
+            style={({ pressed }) => [
+              styles.profileCard,
+              styles.secondaryMenuCard,
+              pressed && styles.pressed,
+            ]}
+            testID="menu-statistics">
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>📊</Text>
+            </View>
+            <View style={styles.profileCopy}>
+              <Text style={styles.profileTitle}>Statistik & Grafik</Text>
+              <Text style={styles.profileDescription}>
+                Lihat grafik skor dan akurasi sesi terakhir.
+              </Text>
+            </View>
+            <Text style={styles.chevron}>›</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -155,6 +195,7 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   chevron: { color: COLORS.textSecondary, fontSize: 28, marginLeft: 8 },
+  secondaryMenuCard: { marginTop: 12 },
   pressed: { opacity: 0.82 },
   settingsBox: {
     flex: 1,

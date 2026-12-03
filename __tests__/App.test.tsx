@@ -10,6 +10,8 @@ jest.mock('../src/screens/GameScreen', () => () => null);
 
 jest.mock('../src/services/firebase/authService', () => ({
   createUserWithEmailAndPassword: jest.fn(),
+  deleteData: jest.fn(),
+  deleteUser: jest.fn(),
   observeAuthState: (onUserChanged: (user: null) => void) => {
     onUserChanged(null);
     return () => {};
@@ -19,6 +21,7 @@ jest.mock('../src/services/firebase/authService', () => ({
 }));
 
 jest.mock('../src/services/firebase/databaseService', () => ({
+  fetchRecentSessions: jest.fn(),
   fetchUserStats: jest.fn(),
 }));
 

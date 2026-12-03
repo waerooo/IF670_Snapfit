@@ -224,8 +224,13 @@ export async function checkAndUnlockAchievements(
 }
 
 //---------------------------------- Data deletion ----------------------------------
-//function untuk delete data user (stats dan lain lainnya), di-export ke authService.tsx untuk digunakan dalam function deleteUser
-export async function deleteUserData (userId: string): Promise <void> {
-  //delete user data (doc yang di collection users)
-  await deleteDoc(doc(db, 'users', userId));
+//function untuk delete data user (stats dan sesi permainan), di-export ke authService.ts untuk digunakan dalam function deleteUser & deleteData
+export async function deleteUserData(userId: string): Promise<void> {
+  await deleteDoc(doc(db, USERS_COL, userId));
+
+  const sessionsQuery = query(collection(db, SESSIONS_COL), where('userId', '==', userId));
+  const sessionsSnap = await getDocs(sessionsQuery);
+  await Promise.all(
+    sessionsSnap.docs.map((sessionDoc: QueryDocumentSnapshot) => deleteDoc(sessionDoc.ref)),
+  );
 }

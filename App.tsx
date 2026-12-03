@@ -7,10 +7,11 @@ import HomeScreen from './src/screens/HomeScreen';
 import LoginScreen from './src/screens/LoginScreen';
 import ProfileScreen from './src/screens/ProfileScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
+import StatisticsScreen from './src/screens/StatisticsScreen';
 import { observeAuthState } from './src/services/firebase/authService';
 import SettingsScreenWIP from './src/screens/SettingScreenWIP';
 
-type SignedInScreen = 'menu' | 'profile' | 'game' | 'settings';
+type SignedInScreen = 'menu' | 'profile' | 'game' | 'settings' | 'statistics';
 
 interface ActiveUser {
   uid: string;
@@ -76,9 +77,14 @@ function App() {
           userId={user.uid}
           onBackToMenu={() => setSignedInScreen('menu')}
         />
+      ) : user && signedInScreen === 'statistics' ? (
+        <StatisticsScreen
+          userId={user.uid}
+          onBack={() => setSignedInScreen('menu')}
+        />
       ) : user && signedInScreen === 'settings' ? (
         <SettingsScreenWIP
-          userId = {user.uid}
+          userId={user.uid}
           onBack={() => setSignedInScreen('menu')}
           onSignOut={handleSignOut}
           onAccountDelete={handleAccountDelete}
@@ -90,6 +96,7 @@ function App() {
           onOpenProfile={() => setSignedInScreen('profile')}
           onStartGame={() => setSignedInScreen('game')}
           onOpenSetting={() => setSignedInScreen('settings')}
+          onOpenStatistics={() => setSignedInScreen('statistics')}
         />
       ) : showRegistration ? (
         <RegisterScreen onPressLogin={() => setShowRegistration(false)} />

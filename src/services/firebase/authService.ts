@@ -6,7 +6,6 @@ import {
   signOut as firebaseSignOut,
   deleteUser as firebaseDeleteUser,
   reauthenticateWithCredential,
-  EmailAuthCredential,
   EmailAuthProvider,
 } from '@react-native-firebase/auth';
 import type { User } from '@react-native-firebase/auth';
@@ -70,32 +69,26 @@ export function signOut() {
 }
 
 export async function deleteUser(password: string) {
-  //dapatin user sama sekalian validasi yang didelete itu akun user diri sendiri
-  const user = getAuthSafe()?.currentUser;
+  const auth = getAuthSafe();
+  const user = auth?.currentUser;
   if (!user) {
     throw new Error('No user is signed in.');
   }
   if (!user.email) {
     throw new Error('Account cannot be reauthenticated');
   }
-  //relogin
-  const auth = getAuth();
 
   const credential = EmailAuthProvider.credential(user.email, password);
-
   await reauthenticateWithCredential(user, credential);
 
-  //delete user
   await deleteUserData(user.uid);
   await firebaseDeleteUser(user);
 }
 
 export async function deleteData() {
-  //dapatin user sama sekalian validasi yang didelete itu data user diri sendiri
   const user = getAuthSafe()?.currentUser;
   if (!user) {
     throw new Error('No user is signed in.');
   }
-  //hapus data user
   return await deleteUserData(user.uid);
 }

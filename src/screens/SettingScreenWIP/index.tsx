@@ -12,8 +12,6 @@ import {
 import {SafeAreaView} from 'react-native-safe-area-context';
 import Button from '../../components/common/Button';
 import {COLORS, PALETTE, RADIUS, SPACING, TYPOGRAPHY} from '../../constants';
-import {MOCK_STATISTICS} from '../../constants/mockData';
-import type {RootScreenProps} from '../../navigation/types';
 import { signOut, deleteUser, deleteData } from '../../services/firebase/authService';
 
 function getPasswordErrorMessage(error: unknown): string {
@@ -104,50 +102,43 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
   };
 
   const handleDeleteData = async () => {
-    //prevent action
     setIsDeleting(true);
-    //delete data
     try {
       await deleteData();
-    }
-    catch(e) {
-      console.warn('[SettingScreen] Data delete error: ', e);
-    }
-    finally {
-      setIsDeleting(false);
-      //navigasi
-      if (onDataDelete)
+      setConfirmDataDelete(false);
+      if (onDataDelete) {
         onDataDelete();
-      else {
+      } else {
         onBack();
       }
+    } catch (e) {
+      console.warn('[SettingScreen] Data delete error: ', e);
+      setConfirmDataDelete(false);
+    } finally {
+      setIsDeleting(false);
     }
   };
 
   const handleDeleteAccount = async () => {
-    //prevent action
-    setIsDeleting(true);
-    //check for empty string
-    if (password === "") {
+    if (password === '') {
       setErrorMessage('Isikan kata sandi anda');
-      setIsDeleting(false);
       return;
     }
-    //delete akun
+
+    setIsDeleting(true);
     try {
       setErrorMessage('');
       await deleteUser(password);
-      //navigasi
-      if (onAccountDelete)
+      setConfirmAccountDelete(false);
+      setPassword('');
+      if (onAccountDelete) {
         onAccountDelete();
-      else {
+      } else {
         onBack();
       }
-    }
-    catch(e) {
+    } catch (e) {
       setErrorMessage(getPasswordErrorMessage(e));
-    }
-    finally {
+    } finally {
       setIsDeleting(false);
     }
   };
@@ -318,8 +309,12 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
             <Button
               title="Batalkan"
               variant="outline"
-              onPress={() => {setConfirmAccountDelete(false); setPassword('')}}
-              disabled = {isLoggingOut || isDeleting}
+              onPress={() => {
+                setConfirmAccountDelete(false);
+                setPassword('');
+                setErrorMessage('');
+              }}
+              disabled={isLoggingOut || isDeleting}
             />
           </View>
         </View>
