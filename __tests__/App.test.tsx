@@ -21,6 +21,7 @@ jest.mock('../src/services/firebase/authService', () => ({
 }));
 
 jest.mock('../src/services/firebase/databaseService', () => ({
+  fetchAchievements: jest.fn(),
   fetchRecentSessions: jest.fn(),
   fetchUserStats: jest.fn(),
 }));

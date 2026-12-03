@@ -81,7 +81,11 @@ export async function deleteUser(password: string) {
   const credential = EmailAuthProvider.credential(user.email, password);
   await reauthenticateWithCredential(user, credential);
 
-  await deleteUserData(user.uid);
+  try {
+    await deleteUserData(user.uid);
+  } catch (err) {
+    console.warn('[authService] deleteUserData cleanup warning:', err);
+  }
   await firebaseDeleteUser(user);
 }
 

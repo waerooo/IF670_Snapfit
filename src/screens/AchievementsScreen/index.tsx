@@ -1,11 +1,30 @@
-import React from 'react';
-import {FlatList, Pressable, StyleSheet, Text, View} from 'react-native';
+import React, {useEffect, useState} from 'react';
+import {
+  ActivityIndicator,
+  FlatList,
+  Pressable,
+  StyleSheet,
+  Text,
+  View,
+} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {PALETTE, RADIUS, SPACING, TYPOGRAPHY} from '../../constants';
-import {AchievementItem, MOCK_ACHIEVEMENTS} from '../../constants/mockData';
+import {withAchievementProgress} from '../../constants/achievements';
+import {
+  fetchAchievements,
+  fetchUserStats,
+} from '../../services/firebase/databaseService';
 import type {RootScreenProps} from '../../navigation/types';
+import type {AchievementWithProgress} from '../../types';
 
-const isUnlocked = (item: AchievementItem) => item.unlockedAt !== undefined;
+interface AchievementsScreenProps {
+  userId?: string;
+  onBack?: () => void;
+  navigation?: RootScreenProps<'Achievements'>['navigation'];
+  route?: RootScreenProps<'Achievements'>['route'];
+}
+
+const isUnlocked = (item: AchievementWithProgress) => item.unlockedAt !== undefined;
 
 const ProgressBar: React.FC<{value: number}> = ({value}) => (
   <View style={styles.track}>
@@ -13,7 +32,7 @@ const ProgressBar: React.FC<{value: number}> = ({value}) => (
   </View>
 );
 
-const AchievementCard: React.FC<{item: AchievementItem}> = ({item}) => {
+const AchievementCard: React.FC<{item: AchievementWithProgress}> = ({item}) => {
   const unlocked = isUnlocked(item);
   return (
     <View style={[styles.card, !unlocked && styles.cardLocked]}>
@@ -23,7 +42,7 @@ const AchievementCard: React.FC<{item: AchievementItem}> = ({item}) => {
       <View style={styles.cardBody}>
         <Text style={styles.cardTitle}>{item.title}</Text>
         <Text style={styles.cardDesc}>{item.description}</Text>
-        {!unlocked && <ProgressBar value={item.progress / item.target} />}
+        {!unlocked && <ProgressBar value={item.progress / Math.max(item.target, 1)} />}
       </View>
       {unlocked ? (
         <View style={styles.doneChip}>
@@ -38,11 +57,57 @@ const AchievementCard: React.FC<{item: AchievementItem}> = ({item}) => {
   );
 };
 
-const AchievementsScreen: React.FC<RootScreenProps<'Achievements'>> = ({
+const AchievementsScreen: React.FC<AchievementsScreenProps> = ({
+  userId = 'guest-player',
+  onBack,
   navigation,
 }) => {
-  const unlockedCount = MOCK_ACHIEVEMENTS.filter(isUnlocked).length;
-  const total = MOCK_ACHIEVEMENTS.length;
+  const [items, setItems] = useState<AchievementWithProgress[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [hasError, setHasError] = useState(false);
+  const [reloadCount, setReloadCount] = useState(0);
+
+  const isGuest = !userId || userId === 'guest-player';
+
+  useEffect(() => {
+    let isCurrent = true;
+    setIsLoading(true);
+    setHasError(false);
+
+    Promise.all([
+      fetchAchievements(userId),
+      isGuest ? Promise.resolve(null) : fetchUserStats(userId),
+    ])
+      .then(([achievements, stats]) => {
+        if (isCurrent) {
+          setItems(achievements.map(ach => withAchievementProgress(ach, stats)));
+        }
+      })
+      .catch(() => {
+        if (isCurrent) {
+          setHasError(true);
+        }
+      })
+      .finally(() => {
+        if (isCurrent) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [isGuest, reloadCount, userId]);
+
+  const unlockedCount = items.filter(isUnlocked).length;
+  const total = items.length;
+  const handleBack = () => {
+    if (onBack) {
+      onBack();
+    } else {
+      navigation?.goBack();
+    }
+  };
 
   return (
     <SafeAreaView style={styles.container}>
@@ -51,26 +116,55 @@ const AchievementsScreen: React.FC<RootScreenProps<'Achievements'>> = ({
           accessibilityRole="button"
           accessibilityLabel="Kembali"
           hitSlop={SPACING.md}
-          onPress={() => navigation.goBack()}>
+          onPress={handleBack}
+          testID="achievements-back">
           <Text style={styles.back}>‹</Text>
         </Pressable>
         <Text style={styles.title}>Achievements</Text>
       </View>
 
-      <View style={styles.summary}>
-        <Text style={styles.summaryText}>
-          {unlockedCount} of {total} unlocked
+      {isGuest ? (
+        <Text style={styles.guestNotice}>
+          Mode Tamu: Masuk dengan akun untuk menyimpan pencapaian secara otomatis.
         </Text>
-        <ProgressBar value={unlockedCount / total} />
-      </View>
+      ) : null}
 
-      <FlatList
-        data={MOCK_ACHIEVEMENTS}
-        keyExtractor={item => item.id}
-        renderItem={({item}) => <AchievementCard item={item} />}
-        contentContainerStyle={styles.list}
-        showsVerticalScrollIndicator={false}
-      />
+      {isLoading ? (
+        <View style={styles.center}>
+          <ActivityIndicator size="large" color={PALETTE.primary} />
+          <Text style={styles.centerText}>Memuat pencapaian...</Text>
+        </View>
+      ) : hasError ? (
+        <View style={styles.center}>
+          <Text style={styles.centerText}>
+            Pencapaian tidak dapat dimuat. Periksa koneksi lalu coba lagi.
+          </Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => setReloadCount(c => c + 1)}
+            style={styles.retryButton}
+            testID="achievements-retry">
+            <Text style={styles.retryText}>Coba Lagi</Text>
+          </Pressable>
+        </View>
+      ) : (
+        <>
+          <View style={styles.summary}>
+            <Text style={styles.summaryText}>
+              {`${unlockedCount} of ${total} unlocked`}
+            </Text>
+            <ProgressBar value={total > 0 ? unlockedCount / total : 0} />
+          </View>
+
+          <FlatList
+            data={items}
+            keyExtractor={item => item.id}
+            renderItem={({item}) => <AchievementCard item={item} />}
+            contentContainerStyle={styles.list}
+            showsVerticalScrollIndicator={false}
+          />
+        </>
+      )}
     </SafeAreaView>
   );
 };
@@ -136,6 +230,26 @@ const styles = StyleSheet.create({
   },
   doneText: {...TYPOGRAPHY.caption, color: '#12A844'},
   count: {...TYPOGRAPHY.labelMd, color: PALETTE.ink},
+  guestNotice: {
+    ...TYPOGRAPHY.caption,
+    color: PALETTE.reward,
+    marginTop: SPACING.sm,
+  },
+  center: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: SPACING.md,
+    paddingHorizontal: SPACING.lg,
+  },
+  centerText: {...TYPOGRAPHY.bodyLg, color: PALETTE.panel, textAlign: 'center'},
+  retryButton: {
+    backgroundColor: PALETTE.primary,
+    borderRadius: RADIUS.button,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.sm,
+  },
+  retryText: {...TYPOGRAPHY.labelMd, color: PALETTE.white},
 });
 
 export default AchievementsScreen;

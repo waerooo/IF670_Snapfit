@@ -35,7 +35,7 @@ function getPasswordErrorMessage(error: unknown): string {
     case 'auth/network-request-failed':
       return 'Tidak dapat terhubung. Periksa koneksi internet.';
     default:
-      return 'Gagal menghapus. Silakan coba lagi.';
+      return `Gagal menghapus (${String(code)}). Silakan coba lagi.`;
   }
 }
 

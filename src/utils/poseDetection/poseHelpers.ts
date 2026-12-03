@@ -1,7 +1,7 @@
 /**
- *
  * Pure functions for pose classification and scoring.
- * No side effects → easy to unit-test (see __tests__/unit/utils/poseHelpers.test.ts).
+ * Tuned for indoor front/back camera play with forgiving thresholds
+ * normalized by shoulder width so players of varying distances score reliably.
  */
 
 import { PoseLandmarkType } from '../../types';
@@ -9,11 +9,11 @@ import type { DetectedPose, PoseLabel, PoseValidationResult } from '../../types'
 
 // ── Constants ────────────────────────────────────────────────
 
-/** Minimum in-frame likelihood for a landmark to be considered reliable. */
-const MIN_LIKELIHOOD = 0.6;
+/** Forgiving minimum in-frame likelihood for indoor / moving joints. */
+const MIN_LIKELIHOOD = 0.35;
 
-/** Angle tolerance in degrees for pose classification. */
-const ANGLE_TOLERANCE = 20;
+/** Minimum shoulder width fallback to avoid division by tiny values. */
+const MIN_SHOULDER_WIDTH = 0.08;
 
 // ── Geometry Helpers ─────────────────────────────────────────
 
@@ -54,37 +54,103 @@ function lm(pose: DetectedPose, type: PoseLandmarkType) {
   return landmark;
 }
 
-// ── Pose Classification ──────────────────────────────────────
+function getBodyScale(pose: DetectedPose): number | null {
+  const lShoulder = lm(pose, PoseLandmarkType.LEFT_SHOULDER);
+  const rShoulder = lm(pose, PoseLandmarkType.RIGHT_SHOULDER);
+  if (!lShoulder || !rShoulder) return null;
+  return Math.max(distanceBetween(lShoulder, rShoulder), MIN_SHOULDER_WIDTH);
+}
+
+function averageConfidence(points: Array<{ likelihood: number }>): number {
+  return points.reduce((sum, p) => sum + p.likelihood, 0) / points.length;
+}
+
+// ── Target & General Pose Classification ─────────────────────
+
+export interface PoseValidationOptions {
+  isFrontCamera?: boolean;
+}
+
+const CLASSIFIERS_BY_LABEL: Partial<
+  Record<
+    PoseLabel,
+    (pose: DetectedPose, options?: PoseValidationOptions) => PoseValidationResult | null
+  >
+> = {
+  T_POSE: classifyTPose,
+  OVERHEAD_CLAP: classifyOverheadClap,
+  HANDS_UP: classifyHandsUp,
+  SIDE_LEAN: classifySideLean,
+  HAND_RIGHT_UP: (pose, options) => classifySpecificHandUp(pose, 'HAND_RIGHT_UP', options),
+  HAND_LEFT_UP: (pose, options) => classifySpecificHandUp(pose, 'HAND_LEFT_UP', options),
+  HANDS_ON_HIPS: classifyHandsOnHips,
+  ARMS_CROSSED: classifyArmsCrossed,
+  PRAYER_POSE: classifyPrayerPose,
+  BICEP_FLEX: classifyBicepFlex,
+  W_POSE: classifyWPose,
+  SQUAT: classifySquat,
+  LUNGE_LEFT: pose => classifySpecificLunge(pose, 'LUNGE_LEFT'),
+  LUNGE_RIGHT: pose => classifySpecificLunge(pose, 'LUNGE_RIGHT'),
+  JUMPING_JACK_OPEN: pose => classifySpecificJumpingJack(pose, 'JUMPING_JACK_OPEN'),
+  JUMPING_JACK_CLOSED: pose => classifySpecificJumpingJack(pose, 'JUMPING_JACK_CLOSED'),
+};
 
 /**
- * Classify the pose and return a validation result.
- * Called once per captured frame during an active game.
+ * Evaluate directly whether the player's pose matches the active target challenge.
+ * Prevents similar poses from shadowing the requested target.
  */
-export function validatePose(pose: DetectedPose): PoseValidationResult {
-  // Try each classifier in priority order
-  const classifiers: Array<() => PoseValidationResult | null> = [
-    () => classifyTPose(pose),
-    () => classifyHandsUp(pose),
-    () => classifyOneHandUp(pose),
-    () => classifySquat(pose),
-    () => classifyLunge(pose),
-    () => classifyJumpingJack(pose),
+export function validatePoseForTarget(
+  pose: DetectedPose,
+  targetLabel: PoseLabel,
+  options?: PoseValidationOptions,
+): PoseValidationResult {
+  const classifier = CLASSIFIERS_BY_LABEL[targetLabel];
+  if (classifier) {
+    const match = classifier(pose, options);
+    if (match) return match;
+  }
+  return { isValid: false, label: 'UNKNOWN', confidence: 0 };
+}
+
+/**
+ * Classify the pose and return the best matching validation result.
+ * Used for general/fallback detection feedback.
+ */
+export function validatePose(
+  pose: DetectedPose,
+  options?: PoseValidationOptions,
+): PoseValidationResult {
+  const priorityOrder: PoseLabel[] = [
+    'OVERHEAD_CLAP',
+    'HANDS_UP',
+    'HANDS_ON_HIPS',
+    'SIDE_LEAN',
+    'HAND_RIGHT_UP',
+    'HAND_LEFT_UP',
+    'T_POSE',
+    'PRAYER_POSE',
+    'ARMS_CROSSED',
+    'BICEP_FLEX',
+    'W_POSE',
+    'SQUAT',
+    'LUNGE_LEFT',
+    'LUNGE_RIGHT',
+    'JUMPING_JACK_OPEN',
+    'JUMPING_JACK_CLOSED',
   ];
 
-  for (const classify of classifiers) {
-    const result = classify();
+  for (const label of priorityOrder) {
+    const result = CLASSIFIERS_BY_LABEL[label]?.(pose, options);
     if (result) return result;
   }
 
   return { isValid: false, label: 'UNKNOWN', confidence: 0 };
 }
 
-// ── T-Pose ────────────────────────────────────────────────────
+// ── 1. T-Pose ─────────────────────────────────────────────────
 
-/**
- * T-Pose: both arms extended horizontally (elbows ~180° straight).
- */
 function classifyTPose(pose: DetectedPose): PoseValidationResult | null {
+  const scale = getBodyScale(pose);
   const lShoulder = lm(pose, PoseLandmarkType.LEFT_SHOULDER);
   const lElbow = lm(pose, PoseLandmarkType.LEFT_ELBOW);
   const lWrist = lm(pose, PoseLandmarkType.LEFT_WRIST);
@@ -92,82 +158,363 @@ function classifyTPose(pose: DetectedPose): PoseValidationResult | null {
   const rElbow = lm(pose, PoseLandmarkType.RIGHT_ELBOW);
   const rWrist = lm(pose, PoseLandmarkType.RIGHT_WRIST);
 
-  if (!lShoulder || !lElbow || !lWrist || !rShoulder || !rElbow || !rWrist) {
+  if (!scale || !lShoulder || !lElbow || !lWrist || !rShoulder || !rElbow || !rWrist) {
     return null;
   }
 
   const leftAngle = angleBetweenPoints(lShoulder, lElbow, lWrist);
   const rightAngle = angleBetweenPoints(rShoulder, rElbow, rWrist);
 
-  const leftStraight = Math.abs(leftAngle - 180) < ANGLE_TOLERANCE;
-  const rightStraight = Math.abs(rightAngle - 180) < ANGLE_TOLERANCE;
+  // Forgiving straightness (>= 125°) and shoulder-level vertical window
+  const leftStraight = leftAngle >= 125;
+  const rightStraight = rightAngle >= 125;
+  const leftHorizontal = Math.abs(lWrist.y - lShoulder.y) <= scale * 0.85;
+  const rightHorizontal = Math.abs(rWrist.y - rShoulder.y) <= scale * 0.85;
+  const armsWide = distanceBetween(lWrist, rWrist) >= scale * 1.6;
 
-  // Arms should be roughly at shoulder height (y similar)
-  const leftHorizontal = Math.abs(lWrist.y - lShoulder.y) < 0.15;
-  const rightHorizontal = Math.abs(rWrist.y - rShoulder.y) < 0.15;
-
-  if (leftStraight && rightStraight && leftHorizontal && rightHorizontal) {
-    const avgLikelihood = [lShoulder, lElbow, lWrist, rShoulder, rElbow, rWrist]
-      .reduce((s, l) => s + l.likelihood, 0) / 6;
-    return { isValid: true, label: 'T_POSE', confidence: avgLikelihood };
+  if (leftStraight && rightStraight && leftHorizontal && rightHorizontal && armsWide) {
+    return {
+      isValid: true,
+      label: 'T_POSE',
+      confidence: averageConfidence([lShoulder, lElbow, lWrist, rShoulder, rElbow, rWrist]),
+    };
   }
   return null;
 }
 
-// ── Hands Up ─────────────────────────────────────────────────
+// ── 2. Y-Pose / Victory (Hands Up) ───────────────────────────
 
-/**
- * Hands Up: both wrists above the head (above nose landmark).
- */
 function classifyHandsUp(pose: DetectedPose): PoseValidationResult | null {
-  const nose = lm(pose, PoseLandmarkType.NOSE);
+  const scale = getBodyScale(pose);
+  const lShoulder = lm(pose, PoseLandmarkType.LEFT_SHOULDER);
+  const rShoulder = lm(pose, PoseLandmarkType.RIGHT_SHOULDER);
   const lWrist = lm(pose, PoseLandmarkType.LEFT_WRIST);
   const rWrist = lm(pose, PoseLandmarkType.RIGHT_WRIST);
+  const nose = lm(pose, PoseLandmarkType.NOSE);
 
-  if (!nose || !lWrist || !rWrist) return null;
+  if (!scale || !lShoulder || !rShoulder || !lWrist || !rWrist) return null;
 
-  // In normalised coordinates, smaller y = higher on screen
-  const lAbove = lWrist.y < nose.y - 0.05;
-  const rAbove = rWrist.y < nose.y - 0.05;
+  const topRefY = nose ? Math.min(nose.y + scale * 0.15, lShoulder.y) : lShoulder.y;
+  const lRaised = lWrist.y < topRefY && lWrist.y < lShoulder.y - scale * 0.15;
+  const rRaised = rWrist.y < topRefY && rWrist.y < rShoulder.y - scale * 0.15;
+  const apart = distanceBetween(lWrist, rWrist) >= scale * 0.55;
 
-  if (lAbove && rAbove) {
-    const confidence = (lWrist.likelihood + rWrist.likelihood) / 2;
-    return { isValid: true, label: 'HANDS_UP', confidence };
+  if (lRaised && rRaised && apart) {
+    return {
+      isValid: true,
+      label: 'HANDS_UP',
+      confidence: averageConfidence([lWrist, rWrist]),
+    };
   }
   return null;
 }
 
-// ── One Hand Up (Right / Left) ───────────────────────────────
+// ── 3 & 4. One Hand Up (Right / Left) ────────────────────────
 
-/**
- * One Hand Up: one wrist above head, other hand below shoulder.
- */
-function classifyOneHandUp(pose: DetectedPose): PoseValidationResult | null {
-  const nose = lm(pose, PoseLandmarkType.NOSE);
+function classifySpecificHandUp(
+  pose: DetectedPose,
+  target: 'HAND_RIGHT_UP' | 'HAND_LEFT_UP',
+  options?: PoseValidationOptions,
+): PoseValidationResult | null {
+  const scale = getBodyScale(pose);
   const lWrist = lm(pose, PoseLandmarkType.LEFT_WRIST);
   const rWrist = lm(pose, PoseLandmarkType.RIGHT_WRIST);
   const lShoulder = lm(pose, PoseLandmarkType.LEFT_SHOULDER);
   const rShoulder = lm(pose, PoseLandmarkType.RIGHT_SHOULDER);
+  const nose = lm(pose, PoseLandmarkType.NOSE);
 
-  if (!nose || !lWrist || !rWrist || !lShoulder || !rShoulder) return null;
+  if (!scale || !lWrist || !rWrist || !lShoulder || !rShoulder) return null;
 
-  const leftUp = lWrist.y < nose.y && rWrist.y > rShoulder.y;
-  const rightUp = rWrist.y < nose.y && lWrist.y > lShoulder.y;
+  const refHeadY = nose ? nose.y + scale * 0.2 : Math.min(lShoulder.y, rShoulder.y) - scale * 0.1;
 
-  if (rightUp && !leftUp) {
-    return { isValid: true, label: 'HAND_RIGHT_UP', confidence: rWrist.likelihood };
+  const leftWristUp = lWrist.y < refHeadY && lWrist.y < lShoulder.y - scale * 0.15;
+  const rightWristDown = rWrist.y > rShoulder.y - scale * 0.15;
+
+  const rightWristUp = rWrist.y < refHeadY && rWrist.y < rShoulder.y - scale * 0.15;
+  const leftWristDown = lWrist.y > lShoulder.y - scale * 0.15;
+
+  // Front camera mirrors the user's perception of left vs right
+  const effectiveRightUp = options?.isFrontCamera
+    ? leftWristUp && rightWristDown
+    : rightWristUp && leftWristDown;
+  const effectiveLeftUp = options?.isFrontCamera
+    ? rightWristUp && leftWristDown
+    : leftWristUp && rightWristDown;
+
+  if (target === 'HAND_RIGHT_UP' && effectiveRightUp) {
+    return {
+      isValid: true,
+      label: 'HAND_RIGHT_UP',
+      confidence: options?.isFrontCamera ? lWrist.likelihood : rWrist.likelihood,
+    };
   }
-  if (leftUp && !rightUp) {
-    return { isValid: true, label: 'HAND_LEFT_UP', confidence: lWrist.likelihood };
+  if (target === 'HAND_LEFT_UP' && effectiveLeftUp) {
+    return {
+      isValid: true,
+      label: 'HAND_LEFT_UP',
+      confidence: options?.isFrontCamera ? rWrist.likelihood : lWrist.likelihood,
+    };
   }
   return null;
 }
 
-// ── Squat ─────────────────────────────────────────────────────
+// ── 5. Hands on Hips (Berkacak Pinggang) ─────────────────────
 
-/**
- * Squat: knee angles ≈ 90° (hips below shoulders, knees bent).
- */
+function classifyHandsOnHips(pose: DetectedPose): PoseValidationResult | null {
+  const scale = getBodyScale(pose);
+  const lShoulder = lm(pose, PoseLandmarkType.LEFT_SHOULDER);
+  const lElbow = lm(pose, PoseLandmarkType.LEFT_ELBOW);
+  const lWrist = lm(pose, PoseLandmarkType.LEFT_WRIST);
+  const rShoulder = lm(pose, PoseLandmarkType.RIGHT_SHOULDER);
+  const rElbow = lm(pose, PoseLandmarkType.RIGHT_ELBOW);
+  const rWrist = lm(pose, PoseLandmarkType.RIGHT_WRIST);
+
+  if (!scale || !lShoulder || !lElbow || !lWrist || !rShoulder || !rElbow || !rWrist) {
+    return null;
+  }
+
+  const lHip = lm(pose, PoseLandmarkType.LEFT_HIP);
+  const rHip = lm(pose, PoseLandmarkType.RIGHT_HIP);
+
+  const lAngle = angleBetweenPoints(lShoulder, lElbow, lWrist);
+  const rAngle = angleBetweenPoints(rShoulder, rElbow, rWrist);
+
+  const elbowsBent = lAngle >= 35 && lAngle <= 155 && rAngle >= 35 && rAngle <= 155;
+  const elbowsWide = distanceBetween(lElbow, rElbow) >= scale * 0.95;
+  const wristsBelowShoulders =
+    lWrist.y > lShoulder.y + scale * 0.25 && rWrist.y > rShoulder.y + scale * 0.25;
+
+  const nearHips =
+    lHip && rHip
+      ? distanceBetween(lWrist, lHip) <= scale * 1.35 &&
+        distanceBetween(rWrist, rHip) <= scale * 1.35
+      : distanceBetween(lWrist, rWrist) >= scale * 0.35 &&
+        lWrist.y > lElbow.y &&
+        rWrist.y > rElbow.y;
+
+  if (elbowsBent && elbowsWide && wristsBelowShoulders && nearHips) {
+    return {
+      isValid: true,
+      label: 'HANDS_ON_HIPS',
+      confidence: averageConfidence([lShoulder, lElbow, lWrist, rShoulder, rElbow, rWrist]),
+    };
+  }
+  return null;
+}
+
+// ── 6. Arms Crossed (Silang Tangan di Dada) ──────────────────
+
+function classifyArmsCrossed(pose: DetectedPose): PoseValidationResult | null {
+  const scale = getBodyScale(pose);
+  const lShoulder = lm(pose, PoseLandmarkType.LEFT_SHOULDER);
+  const rShoulder = lm(pose, PoseLandmarkType.RIGHT_SHOULDER);
+  const lElbow = lm(pose, PoseLandmarkType.LEFT_ELBOW);
+  const rElbow = lm(pose, PoseLandmarkType.RIGHT_ELBOW);
+  const lWrist = lm(pose, PoseLandmarkType.LEFT_WRIST);
+  const rWrist = lm(pose, PoseLandmarkType.RIGHT_WRIST);
+
+  if (!scale || !lShoulder || !rShoulder || !lElbow || !rElbow || !lWrist || !rWrist) {
+    return null;
+  }
+
+  const chestMinY = Math.min(lShoulder.y, rShoulder.y) - scale * 0.15;
+  const chestMaxY = Math.max(lShoulder.y, rShoulder.y) + scale * 1.35;
+  const inChestBand =
+    lWrist.y >= chestMinY &&
+    lWrist.y <= chestMaxY &&
+    rWrist.y >= chestMinY &&
+    rWrist.y <= chestMaxY;
+
+  const sameSideDist = distanceBetween(lWrist, lShoulder) + distanceBetween(rWrist, rShoulder);
+  const crossedDist = distanceBetween(lWrist, rShoulder) + distanceBetween(rWrist, lShoulder);
+  const crossedOver = crossedDist < sameSideDist * 0.96;
+
+  if (inChestBand && crossedOver) {
+    return {
+      isValid: true,
+      label: 'ARMS_CROSSED',
+      confidence: averageConfidence([lShoulder, rShoulder, lElbow, rElbow, lWrist, rWrist]),
+    };
+  }
+  return null;
+}
+
+// ── 7. Bicep Flex / Strong Pose ──────────────────────────────
+
+function classifyBicepFlex(pose: DetectedPose): PoseValidationResult | null {
+  const scale = getBodyScale(pose);
+  const lShoulder = lm(pose, PoseLandmarkType.LEFT_SHOULDER);
+  const rShoulder = lm(pose, PoseLandmarkType.RIGHT_SHOULDER);
+  const lElbow = lm(pose, PoseLandmarkType.LEFT_ELBOW);
+  const rElbow = lm(pose, PoseLandmarkType.RIGHT_ELBOW);
+  const lWrist = lm(pose, PoseLandmarkType.LEFT_WRIST);
+  const rWrist = lm(pose, PoseLandmarkType.RIGHT_WRIST);
+
+  if (!scale || !lShoulder || !rShoulder || !lElbow || !rElbow || !lWrist || !rWrist) {
+    return null;
+  }
+
+  const lAngle = angleBetweenPoints(lShoulder, lElbow, lWrist);
+  const rAngle = angleBetweenPoints(rShoulder, rElbow, rWrist);
+
+  const elbowsBent = lAngle >= 30 && lAngle <= 135 && rAngle >= 30 && rAngle <= 135;
+  const elbowsNearShoulderHeight =
+    Math.abs(lElbow.y - lShoulder.y) <= scale * 0.7 &&
+    Math.abs(rElbow.y - rShoulder.y) <= scale * 0.7;
+  const wristsAboveElbows =
+    lWrist.y < lElbow.y - scale * 0.1 && rWrist.y < rElbow.y - scale * 0.1;
+  const elbowsWide = distanceBetween(lElbow, rElbow) >= scale * 1.15;
+
+  if (elbowsBent && elbowsNearShoulderHeight && wristsAboveElbows && elbowsWide) {
+    return {
+      isValid: true,
+      label: 'BICEP_FLEX',
+      confidence: averageConfidence([lShoulder, rShoulder, lElbow, rElbow, lWrist, rWrist]),
+    };
+  }
+  return null;
+}
+
+// ── 8. Prayer Pose / Namaste ─────────────────────────────────
+
+function classifyPrayerPose(pose: DetectedPose): PoseValidationResult | null {
+  const scale = getBodyScale(pose);
+  const lShoulder = lm(pose, PoseLandmarkType.LEFT_SHOULDER);
+  const rShoulder = lm(pose, PoseLandmarkType.RIGHT_SHOULDER);
+  const lElbow = lm(pose, PoseLandmarkType.LEFT_ELBOW);
+  const rElbow = lm(pose, PoseLandmarkType.RIGHT_ELBOW);
+  const lWrist = lm(pose, PoseLandmarkType.LEFT_WRIST);
+  const rWrist = lm(pose, PoseLandmarkType.RIGHT_WRIST);
+  const nose = lm(pose, PoseLandmarkType.NOSE);
+
+  if (!scale || !lShoulder || !rShoulder || !lWrist || !rWrist) return null;
+
+  const wristsTogether = distanceBetween(lWrist, rWrist) <= scale * 0.65;
+  const minY = nose ? nose.y - scale * 0.1 : Math.min(lShoulder.y, rShoulder.y) - scale * 0.3;
+  const maxY = Math.max(lShoulder.y, rShoulder.y) + scale * 1.15;
+  const atChestLevel =
+    lWrist.y >= minY && lWrist.y <= maxY && rWrist.y >= minY && rWrist.y <= maxY;
+
+  const elbowsOutward =
+    lElbow && rElbow
+      ? distanceBetween(lElbow, rElbow) > distanceBetween(lWrist, rWrist) + scale * 0.1
+      : true;
+
+  if (wristsTogether && atChestLevel && elbowsOutward) {
+    return {
+      isValid: true,
+      label: 'PRAYER_POSE',
+      confidence: averageConfidence([lShoulder, rShoulder, lWrist, rWrist]),
+    };
+  }
+  return null;
+}
+
+// ── 9. Overhead Clap / Diamond ───────────────────────────────
+
+function classifyOverheadClap(pose: DetectedPose): PoseValidationResult | null {
+  const scale = getBodyScale(pose);
+  const lShoulder = lm(pose, PoseLandmarkType.LEFT_SHOULDER);
+  const rShoulder = lm(pose, PoseLandmarkType.RIGHT_SHOULDER);
+  const lWrist = lm(pose, PoseLandmarkType.LEFT_WRIST);
+  const rWrist = lm(pose, PoseLandmarkType.RIGHT_WRIST);
+  const nose = lm(pose, PoseLandmarkType.NOSE);
+
+  if (!scale || !lShoulder || !rShoulder || !lWrist || !rWrist) return null;
+
+  const topLimit = nose ? nose.y + scale * 0.1 : Math.min(lShoulder.y, rShoulder.y) - scale * 0.25;
+  const bothOverhead =
+    lWrist.y < topLimit &&
+    rWrist.y < topLimit &&
+    lWrist.y < lShoulder.y - scale * 0.2 &&
+    rWrist.y < rShoulder.y - scale * 0.2;
+  const handsClose = distanceBetween(lWrist, rWrist) <= scale * 0.75;
+
+  if (bothOverhead && handsClose) {
+    return {
+      isValid: true,
+      label: 'OVERHEAD_CLAP',
+      confidence: averageConfidence([lWrist, rWrist]),
+    };
+  }
+  return null;
+}
+
+// ── 10. Side Lean / Tree Lean ────────────────────────────────
+
+function classifySideLean(pose: DetectedPose): PoseValidationResult | null {
+  const scale = getBodyScale(pose);
+  const lShoulder = lm(pose, PoseLandmarkType.LEFT_SHOULDER);
+  const rShoulder = lm(pose, PoseLandmarkType.RIGHT_SHOULDER);
+  const lWrist = lm(pose, PoseLandmarkType.LEFT_WRIST);
+  const rWrist = lm(pose, PoseLandmarkType.RIGHT_WRIST);
+  const nose = lm(pose, PoseLandmarkType.NOSE);
+
+  if (!scale || !lShoulder || !rShoulder || !lWrist || !rWrist) return null;
+
+  const headRefY = nose ? nose.y + scale * 0.05 : Math.min(lShoulder.y, rShoulder.y) - scale * 0.25;
+  const leftHigh =
+    lWrist.y < headRefY &&
+    lWrist.y < lShoulder.y - scale * 0.35 &&
+    rWrist.y > rShoulder.y + scale * 0.25;
+  const rightHigh =
+    rWrist.y < headRefY &&
+    rWrist.y < rShoulder.y - scale * 0.35 &&
+    lWrist.y > lShoulder.y + scale * 0.25;
+
+  const torsoTilted = Math.abs(lShoulder.y - rShoulder.y) >= scale * 0.1;
+  const centerX = (lShoulder.x + rShoulder.x) / 2;
+  const armArcedOver =
+    (leftHigh && Math.abs(lWrist.x - centerX) <= scale * 0.75) ||
+    (rightHigh && Math.abs(rWrist.x - centerX) <= scale * 0.75);
+
+  if ((leftHigh || rightHigh) && (torsoTilted || armArcedOver)) {
+    return {
+      isValid: true,
+      label: 'SIDE_LEAN',
+      confidence: averageConfidence([lShoulder, rShoulder, lWrist, rWrist]),
+    };
+  }
+  return null;
+}
+
+// ── 11. W-Pose ───────────────────────────────────────────────
+
+function classifyWPose(pose: DetectedPose): PoseValidationResult | null {
+  const scale = getBodyScale(pose);
+  const lShoulder = lm(pose, PoseLandmarkType.LEFT_SHOULDER);
+  const rShoulder = lm(pose, PoseLandmarkType.RIGHT_SHOULDER);
+  const lElbow = lm(pose, PoseLandmarkType.LEFT_ELBOW);
+  const rElbow = lm(pose, PoseLandmarkType.RIGHT_ELBOW);
+  const lWrist = lm(pose, PoseLandmarkType.LEFT_WRIST);
+  const rWrist = lm(pose, PoseLandmarkType.RIGHT_WRIST);
+
+  if (!scale || !lShoulder || !rShoulder || !lElbow || !rElbow || !lWrist || !rWrist) {
+    return null;
+  }
+
+  const lAngle = angleBetweenPoints(lShoulder, lElbow, lWrist);
+  const rAngle = angleBetweenPoints(rShoulder, rElbow, rWrist);
+
+  const elbowsBent = lAngle >= 30 && lAngle <= 145 && rAngle >= 30 && rAngle <= 145;
+  const elbowsLowerThanShoulders =
+    lElbow.y > lShoulder.y + scale * 0.12 && rElbow.y > rShoulder.y + scale * 0.12;
+  const wristsUpFromElbows =
+    lWrist.y < lElbow.y - scale * 0.1 && rWrist.y < rElbow.y - scale * 0.1;
+  const wristsOpen = distanceBetween(lWrist, rWrist) >= scale * 0.95;
+
+  if (elbowsBent && elbowsLowerThanShoulders && wristsUpFromElbows && wristsOpen) {
+    return {
+      isValid: true,
+      label: 'W_POSE',
+      confidence: averageConfidence([lShoulder, rShoulder, lElbow, rElbow, lWrist, rWrist]),
+    };
+  }
+  return null;
+}
+
+// ── Legacy Full-Body Classifiers (Kept for completeness/tests) ──
+
 function classifySquat(pose: DetectedPose): PoseValidationResult | null {
   const lHip = lm(pose, PoseLandmarkType.LEFT_HIP);
   const lKnee = lm(pose, PoseLandmarkType.LEFT_KNEE);
@@ -181,23 +528,20 @@ function classifySquat(pose: DetectedPose): PoseValidationResult | null {
   const leftKneeAngle = angleBetweenPoints(lHip, lKnee, lAnkle);
   const rightKneeAngle = angleBetweenPoints(rHip, rKnee, rAnkle);
 
-  const leftSquat = leftKneeAngle > 60 && leftKneeAngle < 120;
-  const rightSquat = rightKneeAngle > 60 && rightKneeAngle < 120;
-
-  if (leftSquat && rightSquat) {
-    const confidence = [lHip, lKnee, lAnkle, rHip, rKnee, rAnkle]
-      .reduce((s, l) => s + l.likelihood, 0) / 6;
-    return { isValid: true, label: 'SQUAT', confidence };
+  if (leftKneeAngle > 60 && leftKneeAngle < 130 && rightKneeAngle > 60 && rightKneeAngle < 130) {
+    return {
+      isValid: true,
+      label: 'SQUAT',
+      confidence: averageConfidence([lHip, lKnee, lAnkle, rHip, rKnee, rAnkle]),
+    };
   }
   return null;
 }
 
-// ── Lunge ─────────────────────────────────────────────────────
-
-/**
- * Lunge: one knee bent ~90°, other leg more extended.
- */
-function classifyLunge(pose: DetectedPose): PoseValidationResult | null {
+function classifySpecificLunge(
+  pose: DetectedPose,
+  target: 'LUNGE_LEFT' | 'LUNGE_RIGHT',
+): PoseValidationResult | null {
   const lHip = lm(pose, PoseLandmarkType.LEFT_HIP);
   const lKnee = lm(pose, PoseLandmarkType.LEFT_KNEE);
   const lAnkle = lm(pose, PoseLandmarkType.LEFT_ANKLE);
@@ -210,27 +554,19 @@ function classifyLunge(pose: DetectedPose): PoseValidationResult | null {
   const leftAngle = angleBetweenPoints(lHip, lKnee, lAnkle);
   const rightAngle = angleBetweenPoints(rHip, rKnee, rAnkle);
 
-  const leftBent = leftAngle > 70 && leftAngle < 110;
-  const rightBent = rightAngle > 70 && rightAngle < 110;
-  const leftExt = leftAngle > 150;
-  const rightExt = rightAngle > 150;
-
-  if (leftBent && rightExt) {
+  if (target === 'LUNGE_LEFT' && leftAngle > 65 && leftAngle < 120 && rightAngle > 145) {
     return { isValid: true, label: 'LUNGE_LEFT', confidence: 0.8 };
   }
-  if (rightBent && leftExt) {
+  if (target === 'LUNGE_RIGHT' && rightAngle > 65 && rightAngle < 120 && leftAngle > 145) {
     return { isValid: true, label: 'LUNGE_RIGHT', confidence: 0.8 };
   }
   return null;
 }
 
-// ── Jumping Jack ──────────────────────────────────────────────
-
-/**
- * Jumping Jack Open: arms up + feet wide apart.
- * Jumping Jack Closed: arms down + feet together.
- */
-function classifyJumpingJack(pose: DetectedPose): PoseValidationResult | null {
+function classifySpecificJumpingJack(
+  pose: DetectedPose,
+  target: 'JUMPING_JACK_OPEN' | 'JUMPING_JACK_CLOSED',
+): PoseValidationResult | null {
   const lWrist = lm(pose, PoseLandmarkType.LEFT_WRIST);
   const rWrist = lm(pose, PoseLandmarkType.RIGHT_WRIST);
   const lAnkle = lm(pose, PoseLandmarkType.LEFT_ANKLE);
@@ -244,10 +580,10 @@ function classifyJumpingJack(pose: DetectedPose): PoseValidationResult | null {
   const handsDown = lWrist.y > nose.y && rWrist.y > nose.y;
   const feetClose = Math.abs(lAnkle.x - rAnkle.x) < 0.1;
 
-  if (handsUp && feetWide) {
+  if (target === 'JUMPING_JACK_OPEN' && handsUp && feetWide) {
     return { isValid: true, label: 'JUMPING_JACK_OPEN', confidence: 0.82 };
   }
-  if (handsDown && feetClose) {
+  if (target === 'JUMPING_JACK_CLOSED' && handsDown && feetClose) {
     return { isValid: true, label: 'JUMPING_JACK_CLOSED', confidence: 0.82 };
   }
   return null;
@@ -267,6 +603,13 @@ export function calculatePoseScore(result: PoseValidationResult): number {
     HANDS_UP: 8,
     HAND_RIGHT_UP: 8,
     HAND_LEFT_UP: 8,
+    HANDS_ON_HIPS: 10,
+    ARMS_CROSSED: 10,
+    BICEP_FLEX: 10,
+    PRAYER_POSE: 10,
+    OVERHEAD_CLAP: 10,
+    SIDE_LEAN: 10,
+    W_POSE: 10,
     SQUAT: 12,
     LUNGE_LEFT: 10,
     LUNGE_RIGHT: 10,
@@ -276,7 +619,6 @@ export function calculatePoseScore(result: PoseValidationResult): number {
   };
 
   const base = basePoints[result.label] ?? 0;
-  // Multiply by confidence (0.6–1.0 → 60%–100% of base points)
   return Math.round(base * Math.max(result.confidence, 0.6));
 }
 

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -7,25 +7,56 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import StreakBadge from '../../components/home/StreakBadge';
 import { COLORS, SNAP_FIT_APP_NAME } from '../../constants';
+import { fetchUserStats } from '../../services/firebase/databaseService';
 
 interface HomeScreenProps {
+  userId?: string;
   email: string;
   onOpenProfile: () => void;
   onStartGame: () => void;
   onOpenSetting?: () => void;
   onOpenStatistics?: () => void;
+  onOpenAchievements?: () => void;
 }
 
 function HomeScreen({
+  userId,
   email,
   onOpenProfile,
   onStartGame,
   onOpenSetting,
   onOpenStatistics,
+  onOpenAchievements,
 }: HomeScreenProps) {
   const displayName = email.split('@')[0] || 'SnapFit';
   const avatarLetter = displayName.charAt(0).toUpperCase();
+  const [streakCount, setStreakCount] = useState(0);
+
+  useEffect(() => {
+    let isCurrent = true;
+    if (!userId || userId === 'guest-player') {
+      setStreakCount(0);
+      return;
+    }
+
+    fetchUserStats(userId)
+      .then(stats => {
+        if (isCurrent) {
+          setStreakCount(stats?.currentStreak ?? 0);
+        }
+      })
+      .catch(() => {
+        if (isCurrent) {
+          setStreakCount(0);
+        }
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [userId]);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -59,7 +90,10 @@ function HomeScreen({
           ) : null}
         </View>
 
-        <Text style={styles.greeting}>Halo, {displayName}!</Text>
+        <View style={styles.greetingRow}>
+          <Text style={styles.greeting}>Halo, {displayName}!</Text>
+          <StreakBadge count={streakCount} />
+        </View>
         <Text style={styles.subtitle}>Siap bergerak hari ini?</Text>
 
         <Pressable
@@ -116,6 +150,29 @@ function HomeScreen({
             <Text style={styles.chevron}>›</Text>
           </Pressable>
         ) : null}
+
+        {onOpenAchievements ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={onOpenAchievements}
+            style={({ pressed }) => [
+              styles.profileCard,
+              styles.secondaryMenuCard,
+              pressed && styles.pressed,
+            ]}
+            testID="menu-achievements">
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>🏆</Text>
+            </View>
+            <View style={styles.profileCopy}>
+              <Text style={styles.profileTitle}>Pencapaian & Badge</Text>
+              <Text style={styles.profileDescription}>
+                Lihat koleksi lencana dan target pencapaian kamu.
+              </Text>
+            </View>
+            <Text style={styles.chevron}>›</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -141,7 +198,13 @@ const styles = StyleSheet.create({
   },
   brandMarkText: { color: COLORS.text, fontSize: 22, fontWeight: '800' },
   appName: { color: COLORS.text, fontSize: 20, fontWeight: '700' },
-  greeting: { color: COLORS.text, fontSize: 28, fontWeight: '800' },
+  greetingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  greeting: { color: COLORS.text, fontSize: 28, fontWeight: '800', flexShrink: 1 },
   subtitle: { color: COLORS.textSecondary, fontSize: 16, marginTop: 6, marginBottom: 28 },
   gameCard: {
     backgroundColor: COLORS.surface,

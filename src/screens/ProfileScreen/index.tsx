@@ -8,6 +8,7 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import StreakBadge from '../../components/home/StreakBadge';
 import { COLORS } from '../../constants';
 import { signOut } from '../../services/firebase/authService';
 import { fetchUserStats } from '../../services/firebase/databaseService';
@@ -85,6 +86,7 @@ function ProfileScreen({ userId, email, onBack, onSignOut }: ProfileScreenProps)
     { key: 'best', label: 'Skor terbaik', value: String(displayedStats.bestScore) },
     { key: 'poses', label: 'Pose berhasil', value: String(displayedStats.totalPoses) },
     { key: 'accuracy', label: 'Rata-rata akurasi', value: `${displayedStats.averageAccuracy}%` },
+    { key: 'streak', label: 'Daily streak', value: `${displayedStats.currentStreak ?? 0} hari` },
   ];
 
   return (
@@ -106,6 +108,9 @@ function ProfileScreen({ userId, email, onBack, onSignOut }: ProfileScreenProps)
           </View>
           <Text style={styles.title}>Profil</Text>
           <Text style={styles.email}>{email || 'Email tidak tersedia'}</Text>
+          <View style={styles.streakWrapper}>
+            <StreakBadge count={displayedStats.currentStreak ?? 0} />
+          </View>
         </View>
 
         <Text style={styles.sectionTitle}>Statistik permainan</Text>
@@ -177,6 +182,7 @@ const styles = StyleSheet.create({
   avatarText: { color: COLORS.text, fontSize: 30, fontWeight: '800' },
   title: { color: COLORS.text, fontSize: 26, fontWeight: '800' },
   email: { color: COLORS.textSecondary, fontSize: 14, marginTop: 6 },
+  streakWrapper: { marginTop: 12 },
   sectionTitle: { color: COLORS.text, fontSize: 18, fontWeight: '700', marginBottom: 14 },
   statusContainer: {
     minHeight: 180,
