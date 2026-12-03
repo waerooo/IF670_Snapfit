@@ -16,6 +16,7 @@ import {
   limit,
   serverTimestamp,
   runTransaction,
+  deleteDoc
 } from '@react-native-firebase/firestore';
 import type { QueryDocumentSnapshot, Transaction } from '@react-native-firebase/firestore';
 import type { GameSession, UserStats, Achievement } from '../../types';
@@ -220,4 +221,11 @@ export async function checkAndUnlockAchievements(
     console.error('[DB] checkAndUnlockAchievements error:', err);
     return [];
   }
+}
+
+//---------------------------------- Data deletion ----------------------------------
+//function untuk delete data user (stats dan lain lainnya), di-export ke authService.tsx untuk digunakan dalam function deleteUser
+export async function deleteUserData (userId: string): Promise <void> {
+  //delete user data (doc yang di collection users)
+  await deleteDoc(doc(db, 'users', userId));
 }
