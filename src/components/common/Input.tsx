@@ -42,7 +42,7 @@ const Input: React.FC<InputProps> = ({
     ? PALETTE.danger
     : focused
     ? PALETTE.primary
-    : PALETTE.panel;
+    : PALETTE.secondaryShadow;
 
   return (
     <View style={styles.wrapper}>

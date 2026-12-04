@@ -1,5 +1,6 @@
 import React from 'react';
-import {Pressable, StyleSheet, Text, View} from 'react-native';
+import GlowBackground from '../../components/common/GlowBackground';
+import {StatusBar, Pressable, StyleSheet, Text, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import Button from '../../components/common/Button';
 import {
@@ -12,6 +13,8 @@ import type {RootScreenProps} from '../../navigation/types';
 
 const WelcomeScreen: React.FC<RootScreenProps<'Welcome'>> = ({navigation}) => (
   <SafeAreaView style={styles.container}>
+    <GlowBackground />
+    <StatusBar barStyle="dark-content" />
     <View style={styles.hero}>
       <Text style={styles.logo}>{SNAP_FIT_APP_NAME}</Text>
       <Text style={styles.tagline}>
@@ -54,11 +57,11 @@ const styles = StyleSheet.create({
   },
   logo: {
     ...TYPOGRAPHY.displayHero,
-    color: PALETTE.panel,
+    color: PALETTE.onBackground,
   },
   tagline: {
     ...TYPOGRAPHY.bodyMd,
-    color: PALETTE.panel,
+    color: PALETTE.onBackgroundMuted,
     textAlign: 'center',
   },
   actions: {
@@ -71,7 +74,7 @@ const styles = StyleSheet.create({
   },
   guestText: {
     ...TYPOGRAPHY.labelMd,
-    color: PALETTE.panel,
+    color: PALETTE.onBackgroundMuted,
     textDecorationLine: 'underline',
   },
 });

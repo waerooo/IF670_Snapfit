@@ -24,7 +24,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     alignSelf: 'flex-start',
     gap: SPACING.xs,
-    backgroundColor: PALETTE.backgroundElevated,
+    backgroundColor: PALETTE.reward,
     borderRadius: RADIUS.pill,
     paddingVertical: SPACING.xs,
     paddingHorizontal: 12,
@@ -34,7 +34,7 @@ const styles = StyleSheet.create({
   },
   count: {
     ...TYPOGRAPHY.labelMd,
-    color: PALETTE.reward,
+    color: PALETTE.ink,
   },
 });
 

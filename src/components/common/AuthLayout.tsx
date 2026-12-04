@@ -1,4 +1,5 @@
 import React from 'react';
+import GlowBackground from './GlowBackground';
 import {
   KeyboardAvoidingView,
   Platform,
@@ -6,6 +7,7 @@ import {
   StyleSheet,
   Text,
   View,
+  StatusBar,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {
@@ -33,6 +35,8 @@ const AuthLayout: React.FC<AuthLayoutProps> = ({
   onFooterPress,
 }) => (
   <SafeAreaView style={styles.container}>
+    <GlowBackground />
+    <StatusBar barStyle="dark-content" />
     <KeyboardAvoidingView
       style={styles.flex}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -72,7 +76,7 @@ const styles = StyleSheet.create({
   },
   logo: {
     ...TYPOGRAPHY.displayHero,
-    color: PALETTE.panel,
+    color: PALETTE.onBackground,
     textAlign: 'center',
   },
   card: {
@@ -86,12 +90,12 @@ const styles = StyleSheet.create({
   title: {...TYPOGRAPHY.headlineMd, color: PALETTE.ink, textAlign: 'center'},
   footerText: {
     ...TYPOGRAPHY.bodyMd,
-    color: PALETTE.panel,
+    color: PALETTE.onBackgroundMuted,
     textAlign: 'center',
   },
   footerLink: {
     ...TYPOGRAPHY.labelMd,
-    color: PALETTE.white,
+    color: PALETTE.onBackground,
     textDecorationLine: 'underline',
   },
 });

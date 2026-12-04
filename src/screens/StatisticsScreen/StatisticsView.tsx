@@ -1,4 +1,5 @@
 import React from 'react';
+import GlowBackground from '../../components/common/GlowBackground';
 import {
   ActivityIndicator,
   Pressable,
@@ -6,6 +7,7 @@ import {
   StyleSheet,
   Text,
   View,
+  StatusBar,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import BarChart from '../../components/common/BarChart';
@@ -59,6 +61,8 @@ const StatisticsView: React.FC<StatisticsViewProps> = ({
 
   return (
     <SafeAreaView style={styles.container}>
+      <GlowBackground />
+      <StatusBar barStyle="dark-content" />
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
@@ -73,7 +77,7 @@ const StatisticsView: React.FC<StatisticsViewProps> = ({
 
       {isLoading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={PALETTE.panel} />
+          <ActivityIndicator size="large" color={PALETTE.onBackgroundMuted} />
           <Text style={styles.centerText}>Memuat statistik...</Text>
         </View>
       ) : hasError ? (
@@ -172,8 +176,8 @@ const styles = StyleSheet.create({
     paddingTop: SPACING.md,
     paddingBottom: SPACING.sm,
   },
-  back: {fontSize: 36, lineHeight: 36, color: PALETTE.white},
-  title: {...TYPOGRAPHY.headlineLg, color: PALETTE.white},
+  back: {fontSize: 36, lineHeight: 36, color: PALETTE.onBackground},
+  title: {...TYPOGRAPHY.headlineLg, color: PALETTE.onBackground},
   center: {
     flex: 1,
     alignItems: 'center',
@@ -181,7 +185,7 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     paddingHorizontal: SPACING.lg,
   },
-  centerText: {...TYPOGRAPHY.bodyLg, color: PALETTE.panel, textAlign: 'center'},
+  centerText: {...TYPOGRAPHY.bodyLg, color: PALETTE.onBackgroundMuted, textAlign: 'center'},
   content: {gap: SPACING.md, paddingBottom: SPACING.lg},
   grid: {flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm},
   gridItem: {width: '48%'},

@@ -1,4 +1,5 @@
 import React from 'react';
+import GlowBackground from '../../components/common/GlowBackground';
 import {Pressable, StyleSheet, Text, View} from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import Button from '../../components/common/Button';
@@ -61,6 +62,7 @@ const HomeScreen: React.FC<RootScreenProps<'Home'>> = ({navigation}) => {
 
   return (
     <SafeAreaView style={styles.container}>
+      <GlowBackground />
       {/* Profil */}
       <View style={styles.header}>
         <View style={styles.avatar}>
@@ -143,9 +145,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  avatarText: {...TYPOGRAPHY.labelMd, color: PALETTE.panel},
-  name: {...TYPOGRAPHY.labelLg, color: PALETTE.white},
-  subtitle: {...TYPOGRAPHY.caption, color: PALETTE.panel},
+  avatarText: {...TYPOGRAPHY.labelMd, color: PALETTE.onBackground},
+  name: {...TYPOGRAPHY.labelLg, color: PALETTE.onBackground},
+  subtitle: {...TYPOGRAPHY.caption, color: PALETTE.onBackgroundMuted},
 
   // Streak
   streakBlock: {
@@ -157,7 +159,7 @@ const styles = StyleSheet.create({
     fontFamily: FONTS.displayItalic,
     fontSize: 26,
     lineHeight: 32,
-    color: PALETTE.panel,
+    color: PALETTE.onBackground,
   },
   streakRow: {
     flexDirection: 'row',
@@ -167,9 +169,9 @@ const styles = StyleSheet.create({
   flame: {fontSize: 56},
   streakNumber: {
     ...TYPOGRAPHY.counterGiant,
-    color: PALETTE.white,
+    color: PALETTE.onBackground,
   },
-  streakCaption: {...TYPOGRAPHY.caption, color: PALETTE.panel},
+  streakCaption: {...TYPOGRAPHY.caption, color: PALETTE.onBackgroundMuted},
 
   // Minggu ini
   weekCard: {
@@ -184,8 +186,8 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  weekTitle: {...TYPOGRAPHY.labelMd, color: PALETTE.white},
-  weekToday: {...TYPOGRAPHY.caption, color: PALETTE.reward},
+  weekTitle: {...TYPOGRAPHY.labelMd, color: PALETTE.onBackground},
+  weekToday: {...TYPOGRAPHY.caption, color: PALETTE.primary},
   weekRow: {flexDirection: 'row', justifyContent: 'space-between'},
   dayItem: {alignItems: 'center', gap: SPACING.xs},
   dayCircle: {
@@ -197,9 +199,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   dayDone: {backgroundColor: PALETTE.success},
-  dayToday: {borderWidth: 2, borderColor: PALETTE.white},
-  dayCheck: {color: PALETTE.background, fontWeight: 'bold'},
-  dayLabel: {...TYPOGRAPHY.caption, color: PALETTE.panel},
+  dayToday: {borderWidth: 2, borderColor: PALETTE.primary},
+  dayCheck: {color: PALETTE.ink, fontWeight: 'bold'},
+  dayLabel: {...TYPOGRAPHY.caption, color: PALETTE.onBackgroundMuted},
 
   // Aksi
   actions: {

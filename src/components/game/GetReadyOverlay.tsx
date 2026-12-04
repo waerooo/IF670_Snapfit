@@ -3,6 +3,7 @@ import {StyleSheet, Text, View} from 'react-native';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {
   GAME_DURATION_SECONDS,
+  OVERLAY,
   PALETTE,
   RADIUS,
   SPACING,
@@ -96,13 +97,13 @@ const styles = StyleSheet.create({
 
   howTo: {
     alignSelf: 'stretch',
-    backgroundColor: PALETTE.backgroundElevated,
+    backgroundColor: OVERLAY.surface,
     borderRadius: RADIUS.card,
     padding: SPACING.md,
     gap: SPACING.xs,
   },
   howToTitle: {...TYPOGRAPHY.labelMd, color: PALETTE.white},
-  howToText: {...TYPOGRAPHY.caption, color: PALETTE.panel},
+  howToText: {...TYPOGRAPHY.caption, color: OVERLAY.textMuted},
 });
 
 export default GetReadyOverlay;

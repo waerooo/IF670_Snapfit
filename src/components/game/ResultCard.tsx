@@ -1,5 +1,6 @@
 import React from 'react';
-import {StyleSheet, Text, View} from 'react-native';
+import GlowBackground from '../common/GlowBackground';
+import {StatusBar, StyleSheet, Text, View} from 'react-native';
 import {FONTS, PALETTE, RADIUS, SPACING, TYPOGRAPHY} from '../../constants';
 import Button from '../common/Button';
 
@@ -48,6 +49,8 @@ const ResultCard: React.FC<ResultCardProps> = ({
 
   return (
     <View style={styles.container}>
+      <GlowBackground />
+      <StatusBar barStyle="dark-content" />
       <Text style={styles.heading}>Time's Up!</Text>
 
       <View style={styles.card}>
@@ -125,7 +128,7 @@ const styles = StyleSheet.create({
   },
   heading: {
     ...TYPOGRAPHY.displayHero,
-    color: PALETTE.white,
+    color: PALETTE.onBackground,
     textAlign: 'center',
   },
   card: {
@@ -170,7 +173,7 @@ const styles = StyleSheet.create({
     paddingVertical: SPACING.xs,
     paddingHorizontal: SPACING.sm + 2,
   },
-  gainText: {...TYPOGRAPHY.caption, color: PALETTE.background},
+  gainText: {...TYPOGRAPHY.caption, color: PALETTE.ink},
 
   // Achievement
   sectionLabel: {

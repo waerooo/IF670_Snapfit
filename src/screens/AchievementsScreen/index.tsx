@@ -1,4 +1,5 @@
 import React, {useEffect, useState} from 'react';
+import GlowBackground from '../../components/common/GlowBackground';
 import {
   ActivityIndicator,
   FlatList,
@@ -6,6 +7,7 @@ import {
   StyleSheet,
   Text,
   View,
+  StatusBar,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import {PALETTE, RADIUS, SPACING, TYPOGRAPHY} from '../../constants';
@@ -111,6 +113,8 @@ const AchievementsScreen: React.FC<AchievementsScreenProps> = ({
 
   return (
     <SafeAreaView style={styles.container}>
+      <GlowBackground />
+      <StatusBar barStyle="dark-content" />
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
@@ -131,7 +135,7 @@ const AchievementsScreen: React.FC<AchievementsScreenProps> = ({
 
       {isLoading ? (
         <View style={styles.center}>
-          <ActivityIndicator size="large" color={PALETTE.primary} />
+          <ActivityIndicator size="large" color={PALETTE.onBackgroundMuted} />
           <Text style={styles.centerText}>Memuat pencapaian...</Text>
         </View>
       ) : hasError ? (
@@ -181,10 +185,10 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     paddingTop: SPACING.md,
   },
-  back: {fontSize: 36, lineHeight: 36, color: PALETTE.white},
-  title: {...TYPOGRAPHY.headlineLg, color: PALETTE.white},
+  back: {fontSize: 36, lineHeight: 36, color: PALETTE.onBackground},
+  title: {...TYPOGRAPHY.headlineLg, color: PALETTE.onBackground},
   summary: {gap: SPACING.sm, marginVertical: SPACING.md},
-  summaryText: {...TYPOGRAPHY.labelMd, color: PALETTE.panel},
+  summaryText: {...TYPOGRAPHY.labelMd, color: PALETTE.onBackgroundMuted},
   list: {gap: SPACING.sm + 4, paddingBottom: SPACING.lg},
 
   // Progress bar
@@ -232,7 +236,7 @@ const styles = StyleSheet.create({
   count: {...TYPOGRAPHY.labelMd, color: PALETTE.ink},
   guestNotice: {
     ...TYPOGRAPHY.caption,
-    color: PALETTE.reward,
+    color: PALETTE.onBackgroundMuted,
     marginTop: SPACING.sm,
   },
   center: {
@@ -242,7 +246,7 @@ const styles = StyleSheet.create({
     gap: SPACING.md,
     paddingHorizontal: SPACING.lg,
   },
-  centerText: {...TYPOGRAPHY.bodyLg, color: PALETTE.panel, textAlign: 'center'},
+  centerText: {...TYPOGRAPHY.bodyLg, color: PALETTE.onBackgroundMuted, textAlign: 'center'},
   retryButton: {
     backgroundColor: PALETTE.primary,
     borderRadius: RADIUS.button,

@@ -1,6 +1,6 @@
 import React from 'react';
 import {StyleProp, StyleSheet, Text, View, ViewStyle} from 'react-native';
-import {FONTS, PALETTE, RADIUS, SPACING, TYPOGRAPHY} from '../../constants';
+import {FONTS, OVERLAY, PALETTE, RADIUS, SPACING, TYPOGRAPHY} from '../../constants';
 
 export type ScoreTone = 'default' | 'success' | 'danger' | 'reward';
 
@@ -53,7 +53,7 @@ const styles = StyleSheet.create({
   },
   label: {
     ...TYPOGRAPHY.caption,
-    color: PALETTE.panel,
+    color: OVERLAY.textMuted,
   },
   value: {
     fontFamily: FONTS.heading,

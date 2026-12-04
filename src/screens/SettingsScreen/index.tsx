@@ -1,4 +1,5 @@
 import React, {useState} from 'react';
+import GlowBackground from '../../components/common/GlowBackground';
 import {
   Modal,
   Pressable,
@@ -7,6 +8,7 @@ import {
   Switch,
   Text,
   View,
+  StatusBar,
 } from 'react-native';
 import {SafeAreaView} from 'react-native-safe-area-context';
 import Button from '../../components/common/Button';
@@ -50,6 +52,8 @@ const SettingsScreen: React.FC<RootScreenProps<'Settings'>> = ({
 
   return (
     <SafeAreaView style={styles.container}>
+      <GlowBackground />
+      <StatusBar barStyle="dark-content" />
       <View style={styles.header}>
         <Text style={styles.title}>Settings</Text>
         <Pressable
@@ -145,7 +149,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingTop: SPACING.md,
   },
-  title: {...TYPOGRAPHY.headlineLg, color: PALETTE.white},
+  title: {...TYPOGRAPHY.headlineLg, color: PALETTE.onBackground},
   closeButton: {
     width: 36,
     height: 36,
@@ -158,7 +162,7 @@ const styles = StyleSheet.create({
   content: {paddingBottom: SPACING.lg},
   sectionTitle: {
     ...TYPOGRAPHY.labelMd,
-    color: PALETTE.panel,
+    color: PALETTE.onBackgroundMuted,
     marginTop: SPACING.lg,
     marginBottom: SPACING.sm,
   },
@@ -192,7 +196,7 @@ const styles = StyleSheet.create({
   accountButtons: {gap: SPACING.md},
   footer: {
     ...TYPOGRAPHY.caption,
-    color: PALETTE.panel,
+    color: PALETTE.onBackgroundMuted,
     textAlign: 'center',
     marginTop: SPACING.lg,
   },

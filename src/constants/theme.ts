@@ -9,28 +9,53 @@ import type {TextStyle} from 'react-native';
 
 // ── Warna ────────────────────────────────────────────────────
 
+/**
+ * Aturan 60-30-10:
+ *  - Primary (60%): putih kebiruan terang (dengan pendar biru lembut) untuk latar.
+ *  - Secondary (30%): putih untuk kartu, dan biru untuk tombol utama.
+ *  - Tertiary (10%): kuning, hanya untuk hal yang perlu perhatian.
+ * Hijau dan merah hanya penanda status (berhasil/gagal), bukan warna desain.
+ *
+ * Aturan pakai: tulisan langsung di atas latar memakai onBackground,
+ * tulisan di atas kartu putih memakai ink.
+ */
 export const PALETTE = {
-  // Latar
-  background: '#09003F', // kanvas utama layar
-  backgroundElevated: '#140B6E', // bar bawah, track, badge streak
+  // Primary (60%): latar
+  background: '#F1F5FF', // kanvas utama layar
+  backgroundElevated: '#E4EEFF', // bar, track, kartu di atas latar
+
+  // Secondary (30%): kartu putih
+  panel: '#FFFFFF', // kartu, modal
+  panelLight: '#EAF1FF', // kotak isi di dalam kartu, input
+  secondaryShadow: '#C7DCFF', // garis tepi lembut, track kosong, tepi tombol
 
   // Aksi utama
   primary: '#2D4BFF',
   primaryShadow: '#1B2FB0', // "tebal" tombol 3D
 
-  // Panel terang (kartu, modal, input)
-  panel: '#C7DCFF',
-  panelLight: '#E4EEFF',
-  secondaryShadow: '#8BA7E8',
-
   // Teks
-  ink: '#16228A', // teks di atas panel terang
+  ink: '#16228A', // teks di atas kartu putih
+  inkMuted: '#4B58A6', // teks pendukung di atas kartu putih
+  onBackground: '#16228A', // teks di atas latar terang
+  onBackgroundMuted: '#4B58A6', // teks pendukung di atas latar terang
   white: '#FFFFFF',
+
+  // Tertiary (10%): aksen
+  reward: '#FFC93D',
 
   // Status
   success: '#22DD5C',
-  reward: '#FFC93D',
   danger: '#FF3D55',
+} as const;
+
+/**
+ * Warna untuk lapisan di atas kamera (hitung mundur, HUD). Tetap gelap
+ * supaya tulisan terbaca di atas gambar kamera yang berubah-ubah.
+ */
+export const OVERLAY = {
+  surface: '#140B6E',
+  text: '#FFFFFF',
+  textMuted: '#C7DCFF',
 } as const;
 
 // ── Font ─────────────────────────────────────────────────────

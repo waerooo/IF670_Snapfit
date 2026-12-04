@@ -20,7 +20,7 @@ const navigationTheme = {
     primary: PALETTE.primary,
     background: PALETTE.background,
     card: PALETTE.background,
-    text: PALETTE.white,
+    text: PALETTE.onBackground,
     border: PALETTE.backgroundElevated,
   },
 };
