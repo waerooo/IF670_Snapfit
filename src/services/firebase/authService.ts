@@ -4,8 +4,12 @@ import {
   onAuthStateChanged,
   signInWithEmailAndPassword as firebaseSignInWithEmailAndPassword,
   signOut as firebaseSignOut,
+  deleteUser as firebaseDeleteUser,
+  reauthenticateWithCredential,
+  EmailAuthProvider,
 } from '@react-native-firebase/auth';
 import type { User } from '@react-native-firebase/auth';
+import { deleteUserData } from './databaseService';
 
 type AuthModule = ReturnType<typeof getAuth>;
 
@@ -62,4 +66,33 @@ export function signOut() {
     return Promise.resolve();
   }
   return firebaseSignOut(auth);
+}
+
+export async function deleteUser(password: string) {
+  const auth = getAuthSafe();
+  const user = auth?.currentUser;
+  if (!user) {
+    throw new Error('No user is signed in.');
+  }
+  if (!user.email) {
+    throw new Error('Account cannot be reauthenticated');
+  }
+
+  const credential = EmailAuthProvider.credential(user.email, password);
+  await reauthenticateWithCredential(user, credential);
+
+  try {
+    await deleteUserData(user.uid);
+  } catch (err) {
+    console.warn('[authService] deleteUserData cleanup warning:', err);
+  }
+  await firebaseDeleteUser(user);
+}
+
+export async function deleteData() {
+  const user = getAuthSafe()?.currentUser;
+  if (!user) {
+    throw new Error('No user is signed in.');
+  }
+  return await deleteUserData(user.uid);
 }

@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   Pressable,
   ScrollView,
@@ -7,17 +7,56 @@ import {
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import StreakBadge from '../../components/home/StreakBadge';
 import { COLORS, SNAP_FIT_APP_NAME } from '../../constants';
+import { fetchUserStats } from '../../services/firebase/databaseService';
 
 interface HomeScreenProps {
+  userId?: string;
   email: string;
   onOpenProfile: () => void;
   onStartGame: () => void;
+  onOpenSetting?: () => void;
+  onOpenStatistics?: () => void;
+  onOpenAchievements?: () => void;
 }
 
-function HomeScreen({ email, onOpenProfile, onStartGame }: HomeScreenProps) {
+function HomeScreen({
+  userId,
+  email,
+  onOpenProfile,
+  onStartGame,
+  onOpenSetting,
+  onOpenStatistics,
+  onOpenAchievements,
+}: HomeScreenProps) {
   const displayName = email.split('@')[0] || 'SnapFit';
   const avatarLetter = displayName.charAt(0).toUpperCase();
+  const [streakCount, setStreakCount] = useState(0);
+
+  useEffect(() => {
+    let isCurrent = true;
+    if (!userId || userId === 'guest-player') {
+      setStreakCount(0);
+      return;
+    }
+
+    fetchUserStats(userId)
+      .then(stats => {
+        if (isCurrent) {
+          setStreakCount(stats?.currentStreak ?? 0);
+        }
+      })
+      .catch(() => {
+        if (isCurrent) {
+          setStreakCount(0);
+        }
+      });
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [userId]);
 
   return (
     <SafeAreaView style={styles.safeArea}>
@@ -27,9 +66,34 @@ function HomeScreen({ email, onOpenProfile, onStartGame }: HomeScreenProps) {
             <Text style={styles.brandMarkText}>S</Text>
           </View>
           <Text style={styles.appName}>{SNAP_FIT_APP_NAME}</Text>
+          {onOpenSetting ? (
+            <View style={styles.settingsBox}>
+              <Pressable
+                accessibilityRole="button"
+                onPress={onOpenSetting}
+                style={({pressed}) => [
+                  styles.settingsButtonDefault,
+                  pressed && styles.settingsButtonPressed,
+                ]}
+                testID="menu-settings">
+                {({pressed}) => (
+                  <Text
+                    style={[
+                      styles.settingsDefault,
+                      pressed && styles.settingsPressed,
+                    ]}>
+                    Settings
+                  </Text>
+                )}
+              </Pressable>
+            </View>
+          ) : null}
         </View>
 
-        <Text style={styles.greeting}>Halo, {displayName}!</Text>
+        <View style={styles.greetingRow}>
+          <Text style={styles.greeting}>Halo, {displayName}!</Text>
+          <StreakBadge count={streakCount} />
+        </View>
         <Text style={styles.subtitle}>Siap bergerak hari ini?</Text>
 
         <Pressable
@@ -56,13 +120,59 @@ function HomeScreen({ email, onOpenProfile, onStartGame }: HomeScreenProps) {
             <Text style={styles.avatarText}>{avatarLetter}</Text>
           </View>
           <View style={styles.profileCopy}>
-            <Text style={styles.profileTitle}>Profil & Statistik</Text>
+            <Text style={styles.profileTitle}>Profil & Ringkasan</Text>
             <Text style={styles.profileDescription}>
-              Lihat progres dan catatan permainan kamu.
+              Lihat akun dan ringkasan statistik permainan kamu.
             </Text>
           </View>
           <Text style={styles.chevron}>›</Text>
         </Pressable>
+
+        {onOpenStatistics ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={onOpenStatistics}
+            style={({ pressed }) => [
+              styles.profileCard,
+              styles.secondaryMenuCard,
+              pressed && styles.pressed,
+            ]}
+            testID="menu-statistics">
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>📊</Text>
+            </View>
+            <View style={styles.profileCopy}>
+              <Text style={styles.profileTitle}>Statistik & Grafik</Text>
+              <Text style={styles.profileDescription}>
+                Lihat grafik skor dan akurasi sesi terakhir.
+              </Text>
+            </View>
+            <Text style={styles.chevron}>›</Text>
+          </Pressable>
+        ) : null}
+
+        {onOpenAchievements ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={onOpenAchievements}
+            style={({ pressed }) => [
+              styles.profileCard,
+              styles.secondaryMenuCard,
+              pressed && styles.pressed,
+            ]}
+            testID="menu-achievements">
+            <View style={styles.avatar}>
+              <Text style={styles.avatarText}>🏆</Text>
+            </View>
+            <View style={styles.profileCopy}>
+              <Text style={styles.profileTitle}>Pencapaian & Badge</Text>
+              <Text style={styles.profileDescription}>
+                Lihat koleksi lencana dan target pencapaian kamu.
+              </Text>
+            </View>
+            <Text style={styles.chevron}>›</Text>
+          </Pressable>
+        ) : null}
       </ScrollView>
     </SafeAreaView>
   );
@@ -88,7 +198,13 @@ const styles = StyleSheet.create({
   },
   brandMarkText: { color: COLORS.text, fontSize: 22, fontWeight: '800' },
   appName: { color: COLORS.text, fontSize: 20, fontWeight: '700' },
-  greeting: { color: COLORS.text, fontSize: 28, fontWeight: '800' },
+  greetingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 12,
+  },
+  greeting: { color: COLORS.text, fontSize: 28, fontWeight: '800', flexShrink: 1 },
   subtitle: { color: COLORS.textSecondary, fontSize: 16, marginTop: 6, marginBottom: 28 },
   gameCard: {
     backgroundColor: COLORS.surface,
@@ -142,7 +258,39 @@ const styles = StyleSheet.create({
     marginTop: 4,
   },
   chevron: { color: COLORS.textSecondary, fontSize: 28, marginLeft: 8 },
+  secondaryMenuCard: { marginTop: 12 },
   pressed: { opacity: 0.82 },
+  settingsBox: {
+    flex: 1,
+    flexDirection: 'row',
+    justifyContent: 'flex-end'
+  },
+  settingsDefault: {
+    color: COLORS.text,
+    fontSize: 18,
+    fontWeight: '500',
+  },
+  settingsPressed: {
+    color: COLORS.primary,
+    fontSize: 18,
+    fontWeight: '700',
+  },
+  settingsButtonDefault: {
+    minHeight: 40,
+    padding: 10,
+    alignContent: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.primary,
+    borderRadius: 5
+  },
+  settingsButtonPressed: {
+    minHeight: 40,
+    padding: 10,
+    alignContent: 'center',
+    justifyContent: 'center',
+    backgroundColor: COLORS.text,
+    borderRadius: 5
+  },
 });
 
 export default HomeScreen;

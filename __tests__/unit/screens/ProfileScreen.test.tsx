@@ -25,6 +25,7 @@ describe('ProfileScreen', () => {
       totalPoses: 17,
       bestScore: 60,
       averageAccuracy: 85,
+      currentStreak: 3,
     });
     let renderer!: ReactTestRenderer.ReactTestRenderer;
 
@@ -44,6 +45,9 @@ describe('ProfileScreen', () => {
     expect(
       renderer.root.findByProps({ testID: 'profile-stat-value-accuracy' }).props.children,
     ).toBe('85%');
+    expect(
+      renderer.root.findByProps({ testID: 'profile-stat-value-streak' }).props.children,
+    ).toBe('3 hari');
   });
 
   it('offers retry when stats cannot be loaded', async () => {

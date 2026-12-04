@@ -27,17 +27,29 @@ import {
 } from '../../services/mlkit/poseDetectionService';
 import {
   validatePose,
+  validatePoseForTarget,
   calculatePoseScore,
   calculateAccuracy,
 } from '../../utils/poseDetection/poseHelpers';
-import { saveGameSession } from '../../services/firebase/databaseService';
+import {
+  calculateNextStreak,
+  checkAndUnlockAchievements,
+  fetchUserStats,
+  saveGameSession,
+} from '../../services/firebase/databaseService';
 import { COLORS, GAME_DURATION_SECONDS } from '../../constants';
-import type { GameStatus, GameChallenge, PoseValidationResult, PoseLandmark } from '../../types';
+import type {
+  GameStatus,
+  GameChallenge,
+  PoseValidationResult,
+  PoseLandmark,
+  UserStats,
+} from '../../types';
 import PoseOverlay from '../../components/game/PoseOverlay';
 import GetReadyOverlay from '../../components/game/GetReadyOverlay';
 import GameHud from '../../components/game/GameHud';
 import PauseDialog from '../../components/game/PauseDialog';
-import ResultCard from '../../components/game/ResultCard';
+import ResultCard, { type ResultAchievement } from '../../components/game/ResultCard';
 
 // ── Challenges with Clear Indonesian UX Instructions ─────────
 
@@ -45,42 +57,109 @@ export interface ChallengeWithInstruction extends GameChallenge {
   instruction: string;
 }
 
+const HOLD_DURATION_MS = 3000;
+const HOLD_GRACE_MS = 2000;
+const MAX_CONSECUTIVE_MISSES = 2;
+
 const CHALLENGES: ChallengeWithInstruction[] = [
   {
     id: '1',
     poseLabel: 'T_POSE',
     displayName: 'T-Pose',
-    emoji: '✈️',
-    durationMs: 2000,
+    emoji: '',
+    durationMs: HOLD_DURATION_MS,
     pointsReward: 10,
-    instruction: 'Rentangkan kedua tangan lurus ke samping setinggi bahu',
+    instruction: 'Rentangkan kedua tangan ke samping sejajar bahu (huruf T)',
   },
   {
     id: '2',
     poseLabel: 'HANDS_UP',
-    displayName: 'Hands Up!',
-    emoji: '🙌',
-    durationMs: 2000,
+    displayName: 'Y-Pose / Victory',
+    emoji: '',
+    durationMs: HOLD_DURATION_MS,
     pointsReward: 8,
-    instruction: 'Angkat kedua tangan lurus ke atas kepala',
+    instruction: 'Angkat kedua tangan terbuka ke atas membentuk huruf Y / V',
   },
   {
     id: '3',
     poseLabel: 'HAND_RIGHT_UP',
     displayName: 'Tangan Kanan!',
-    emoji: '🙋‍♂️',
-    durationMs: 2000,
+    emoji: '',
+    durationMs: HOLD_DURATION_MS,
     pointsReward: 8,
-    instruction: 'Angkat tangan kanan lurus ke atas kepala',
+    instruction: 'Angkat tangan kanan ke atas kepala, tangan kiri di bawah',
   },
   {
     id: '4',
     poseLabel: 'HAND_LEFT_UP',
     displayName: 'Tangan Kiri!',
-    emoji: '🙋‍♀️',
-    durationMs: 2000,
+    emoji: '',
+    durationMs: HOLD_DURATION_MS,
     pointsReward: 8,
-    instruction: 'Angkat tangan kiri lurus ke atas kepala',
+    instruction: 'Angkat tangan kiri ke atas kepala, tangan kanan di bawah',
+  },
+  {
+    id: '5',
+    poseLabel: 'HANDS_ON_HIPS',
+    displayName: 'Berkacak Pinggang',
+    emoji: '',
+    durationMs: HOLD_DURATION_MS,
+    pointsReward: 10,
+    instruction: 'Letakkan kedua tangan di pinggang dengan siku menekuk ke luar',
+  },
+  {
+    id: '6',
+    poseLabel: 'ARMS_CROSSED',
+    displayName: 'Silang Tangan',
+    emoji: '',
+    durationMs: HOLD_DURATION_MS,
+    pointsReward: 10,
+    instruction: 'Silangkan kedua lengan di depan dada',
+  },
+  {
+    id: '7',
+    poseLabel: 'BICEP_FLEX',
+    displayName: 'Pose Otot!',
+    emoji: '',
+    durationMs: HOLD_DURATION_MS,
+    pointsReward: 10,
+    instruction: 'Angkat lengan sejajar bahu dan tekuk kedua siku ke atas (pose bisep)',
+  },
+  {
+    id: '8',
+    poseLabel: 'PRAYER_POSE',
+    displayName: 'Prayer / Namaste',
+    emoji: '',
+    durationMs: HOLD_DURATION_MS,
+    pointsReward: 10,
+    instruction: 'Satukan kedua telapak tangan tepat di depan dada',
+  },
+  {
+    id: '9',
+    poseLabel: 'OVERHEAD_CLAP',
+    displayName: 'Diamond Atas',
+    emoji: '',
+    durationMs: HOLD_DURATION_MS,
+    pointsReward: 10,
+    instruction: 'Angkat kedua tangan ke atas kepala dengan telapak saling bertemu',
+  },
+  {
+    id: '10',
+    poseLabel: 'SIDE_LEAN',
+    displayName: 'Miring ke Samping',
+    emoji: '',
+    durationMs: HOLD_DURATION_MS,
+    pointsReward: 10,
+    instruction: 'Satu tangan ke atas kepala, satunya di bawah sambil miringkan badan',
+  },
+  {
+    id: '11',
+    poseLabel: 'W_POSE',
+    displayName: 'W-Pose',
+    emoji: '',
+    durationMs: HOLD_DURATION_MS,
+    pointsReward: 10,
+    instruction: 'Turunkan kedua siku di samping rusuk dan angkat tangan membentuk huruf W',
   },
 ];
 
@@ -122,18 +201,56 @@ const GameScreen: React.FC<GameScreenProps> = ({
   const [showSummary, setShowSummary] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
   const [isSuccessHold, setIsSuccessHold] = useState(false);
+  const [holdSecondsLeft, setHoldSecondsLeft] = useState<number | null>(null);
+  const [holdProgress, setHoldProgress] = useState(0);
   const [finalScore, setFinalScore] = useState(0);
   const [finalPoses, setFinalPoses] = useState(0);
   const [finalAccuracy, setFinalAccuracy] = useState(0);
+  const [streakFrom, setStreakFrom] = useState(0);
+  const [streakTo, setStreakTo] = useState(0);
+  const [unlockedAchievement, setUnlockedAchievement] = useState<ResultAchievement | undefined>(
+    undefined,
+  );
 
   // Refs (avoid stale closures in intervals)
   const scoreRef = useRef(0);
   const poseCountRef = useRef(0);
   const framesRef = useRef(0);
+  const gameStatusRef = useRef<GameStatus>('IDLE');
+  const cameraPositionRef = useRef<CameraPosition>(cameraPosition);
+  cameraPositionRef.current = cameraPosition;
+  const userStatsRef = useRef<UserStats | null>(null);
   const detectionRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const holdTickRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const successTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const holdStartTimeRef = useRef<number | null>(null);
+  const lastValidHoldTimeRef = useRef<number>(0);
+  const consecutiveMissFramesRef = useRef<number>(0);
+  const lastTargetResultRef = useRef<PoseValidationResult | null>(null);
   const isDetectingRef = useRef(false);
   const isSuccessCooldownRef = useRef(false);
+
+  // Pre-load current user stats so daily streak transition is accurate at game end
+  useEffect(() => {
+    let isCurrent = true;
+    userStatsRef.current = null;
+    if (!userId || userId === 'guest-player') {
+      return;
+    }
+
+    fetchUserStats(userId)
+      .then(stats => {
+        if (isCurrent) {
+          userStatsRef.current = stats;
+        }
+      })
+      .catch(err => console.warn('[GameScreen] fetchUserStats note:', err));
+
+    return () => {
+      isCurrent = false;
+    };
+  }, [userId]);
 
   // Automatically maximize field-of-view when camera device loads
   useEffect(() => {
@@ -161,6 +278,15 @@ const GameScreen: React.FC<GameScreenProps> = ({
     });
   }, [device]);
 
+  const resetHold = useCallback(() => {
+    holdStartTimeRef.current = null;
+    lastValidHoldTimeRef.current = 0;
+    consecutiveMissFramesRef.current = 0;
+    lastTargetResultRef.current = null;
+    setHoldSecondsLeft(null);
+    setHoldProgress(0);
+  }, []);
+
   // Skip / Change to next challenge anytime
   const skipChallenge = useCallback(() => {
     let next = getRandomChallenge();
@@ -170,7 +296,8 @@ const GameScreen: React.FC<GameScreenProps> = ({
     currentChallengeRef.current = next;
     setCurrentChallenge(next);
     setLastResult(null);
-  }, []);
+    resetHold();
+  }, [resetHold]);
 
   // ── Cleanup on unmount ──────────────────────────────────────
 
@@ -184,8 +311,12 @@ const GameScreen: React.FC<GameScreenProps> = ({
   function clearIntervals() {
     if (timerRef.current) clearInterval(timerRef.current);
     if (detectionRef.current) clearInterval(detectionRef.current);
+    if (holdTickRef.current) clearInterval(holdTickRef.current);
+    if (successTimeoutRef.current) clearTimeout(successTimeoutRef.current);
     timerRef.current = null;
     detectionRef.current = null;
+    holdTickRef.current = null;
+    successTimeoutRef.current = null;
   }
 
   // ── Detection & Game Engine ─────────────────────────────────
@@ -206,75 +337,224 @@ const GameScreen: React.FC<GameScreenProps> = ({
       const pose = await detectPoseFromPhoto(`file://${photo.path}`);
       if (!pose) {
         setLandmarks(null);
+        if (gameStatusRef.current === 'ACTIVE' && holdStartTimeRef.current !== null) {
+          consecutiveMissFramesRef.current += 1;
+          if (
+            consecutiveMissFramesRef.current >= MAX_CONSECUTIVE_MISSES &&
+            Date.now() - lastValidHoldTimeRef.current > HOLD_GRACE_MS
+          ) {
+            resetHold();
+          }
+        }
         return;
       }
 
       setLandmarks(pose.landmarks);
-      const result = validatePose(pose);
+      const target = currentChallengeRef.current;
+      const validationOptions = { isFrontCamera: cameraPositionRef.current === 'front' };
+      const targetMatch = validatePoseForTarget(pose, target.poseLabel, validationOptions);
+      const result = targetMatch.isValid
+        ? targetMatch
+        : validatePose(pose, validationOptions);
       setLastResult(result);
 
-      const target = currentChallengeRef.current;
-      if (result.isValid && result.label === target.poseLabel) {
-        if (isSuccessCooldownRef.current) return;
-        isSuccessCooldownRef.current = true;
-        setIsSuccessHold(true);
+      if (gameStatusRef.current !== 'ACTIVE' || isSuccessCooldownRef.current) {
+        return;
+      }
 
-        const pts = target.pointsReward || calculatePoseScore(result);
-        scoreRef.current += pts;
-        poseCountRef.current += 1;
-        setScore(scoreRef.current);
-        setPoseCount(poseCountRef.current);
-
-        // Hold for 1.8 seconds so player sees match & stickman before changing pose
-        setTimeout(() => {
-          let next = getRandomChallenge();
-          while (CHALLENGES.length > 1 && next.id === currentChallengeRef.current.id) {
-            next = getRandomChallenge();
-          }
-          currentChallengeRef.current = next;
-          setCurrentChallenge(next);
-          setIsSuccessHold(false);
-          isSuccessCooldownRef.current = false;
-        }, 1800);
+      const now = Date.now();
+      if (targetMatch.isValid) {
+        consecutiveMissFramesRef.current = 0;
+        lastTargetResultRef.current = targetMatch;
+        if (holdStartTimeRef.current === null) {
+          holdStartTimeRef.current = now;
+          lastValidHoldTimeRef.current = now;
+          setHoldSecondsLeft(Math.ceil(HOLD_DURATION_MS / 1000));
+          setHoldProgress(0);
+        } else {
+          lastValidHoldTimeRef.current = now;
+        }
+      } else if (holdStartTimeRef.current !== null) {
+        consecutiveMissFramesRef.current += 1;
+        if (
+          consecutiveMissFramesRef.current >= MAX_CONSECUTIVE_MISSES &&
+          now - lastValidHoldTimeRef.current > HOLD_GRACE_MS
+        ) {
+          resetHold();
+        }
       }
     } catch (err) {
       // Camera not ready mid-frame → ignore silently
     } finally {
       isDetectingRef.current = false;
     }
-  }, []);
+  }, [resetHold]);
 
   const endGame = useCallback(async () => {
     clearIntervals();
+    resetHold();
+    gameStatusRef.current = 'ENDED';
     setGameStatus('ENDED');
     setLandmarks(null);
 
+    const now = Date.now();
     const accuracy = calculateAccuracy(poseCountRef.current, framesRef.current);
     setFinalScore(scoreRef.current);
     setFinalPoses(poseCountRef.current);
     setFinalAccuracy(accuracy);
 
+    const optimistic = calculateNextStreak(
+      userStatsRef.current ?? undefined,
+      undefined,
+      now,
+    );
+    setStreakFrom(optimistic.streakFrom);
+    setStreakTo(optimistic.streakTo);
+
+    if (userStatsRef.current) {
+      userStatsRef.current = {
+        ...userStatsRef.current,
+        currentStreak: optimistic.streakTo,
+        bestStreak: optimistic.bestStreak,
+        lastStreakDate: optimistic.lastStreakDate,
+      };
+    } else {
+      userStatsRef.current = {
+        totalGames: 1,
+        totalScore: scoreRef.current,
+        totalPoses: poseCountRef.current,
+        bestScore: scoreRef.current,
+        averageAccuracy: accuracy,
+        currentStreak: optimistic.streakTo,
+        bestStreak: optimistic.bestStreak,
+        lastStreakDate: optimistic.lastStreakDate,
+      };
+    }
+
     // Show summary modal immediately so user never waits!
     setShowSummary(true);
 
+    if (!userId || userId === 'guest-player') {
+      setIsSaving(false);
+      return;
+    }
+
     // Save to Firebase in the background (non-blocking)
     setIsSaving(true);
-    saveGameSession({
-      userId,
-      score: scoreRef.current,
-      poseCount: poseCountRef.current,
-      duration: GAME_DURATION_SECONDS,
-      accuracy,
-      timestamp: Date.now(),
-    })
+    saveGameSession(
+      {
+        userId,
+        score: scoreRef.current,
+        poseCount: poseCountRef.current,
+        duration: GAME_DURATION_SECONDS,
+        accuracy,
+        timestamp: now,
+      },
+      result => {
+        setStreakFrom(result.streakFrom);
+        setStreakTo(result.streakTo);
+        userStatsRef.current = result.stats;
+
+        checkAndUnlockAchievements(userId, result.stats, accuracy)
+          .then(newlyUnlocked => {
+            if (newlyUnlocked.length > 0) {
+              const first = newlyUnlocked[0];
+              setUnlockedAchievement({
+                emoji: first.emoji,
+                title: first.title,
+                description: first.description,
+              });
+            }
+          })
+          .catch(err =>
+            console.warn('[GameScreen] Achievement check note:', err),
+          );
+      },
+    )
       .catch(err => console.warn('[GameScreen] Session save note:', err))
       .finally(() => setIsSaving(false));
-  }, [userId]);
+  }, [resetHold, userId]);
 
   // ── Game Loop ───────────────────────────────────────────────
 
+  const startActiveLoops = useCallback(
+    (initialRemaining: number) => {
+      let remaining = initialRemaining;
+      timerRef.current = setInterval(() => {
+        remaining -= 1;
+        setTimeLeft(remaining);
+        if (remaining <= 0) {
+          endGame();
+        }
+      }, 1000);
+
+      // Fast real-time pose tracking loop (every 250ms)
+      detectionRef.current = setInterval(async () => {
+        await captureAndDetect();
+      }, 250);
+
+      // 3-second pose hold countdown ticker
+      holdTickRef.current = setInterval(() => {
+        if (holdStartTimeRef.current === null || isSuccessCooldownRef.current) {
+          return;
+        }
+        const now = Date.now();
+        // Do not expire hold while camera takePhoto/ML Kit is mid-frame;
+        // reset only after multiple confirmed misses or a long stall.
+        if (
+          !isDetectingRef.current &&
+          consecutiveMissFramesRef.current >= MAX_CONSECUTIVE_MISSES &&
+          now - lastValidHoldTimeRef.current > HOLD_GRACE_MS
+        ) {
+          resetHold();
+          return;
+        }
+
+        const elapsed = now - holdStartTimeRef.current;
+        const progress = Math.min(1, elapsed / HOLD_DURATION_MS);
+        const secsLeft = Math.max(1, Math.ceil((HOLD_DURATION_MS - elapsed) / 1000));
+        setHoldProgress(progress);
+        setHoldSecondsLeft(secsLeft);
+
+        if (elapsed >= HOLD_DURATION_MS) {
+          holdStartTimeRef.current = null;
+          isSuccessCooldownRef.current = true;
+          setHoldSecondsLeft(null);
+          setHoldProgress(1);
+          setIsSuccessHold(true);
+
+          const target = currentChallengeRef.current;
+          const matchedResult = lastTargetResultRef.current;
+          const pts =
+            target.pointsReward ||
+            (matchedResult ? calculatePoseScore(matchedResult) : 10);
+          scoreRef.current += pts;
+          poseCountRef.current += 1;
+          setScore(scoreRef.current);
+          setPoseCount(poseCountRef.current);
+
+          successTimeoutRef.current = setTimeout(() => {
+            let next = getRandomChallenge();
+            while (CHALLENGES.length > 1 && next.id === currentChallengeRef.current.id) {
+              next = getRandomChallenge();
+            }
+            currentChallengeRef.current = next;
+            setCurrentChallenge(next);
+            setIsSuccessHold(false);
+            setHoldProgress(0);
+            lastTargetResultRef.current = null;
+            isSuccessCooldownRef.current = false;
+          }, 900);
+        }
+      }, 100);
+    },
+    [captureAndDetect, endGame, resetHold],
+  );
+
   const startGame = useCallback(() => {
     // Reset state
+    clearIntervals();
+    resetHold();
     scoreRef.current = 0;
     poseCountRef.current = 0;
     framesRef.current = 0;
@@ -284,6 +564,8 @@ const GameScreen: React.FC<GameScreenProps> = ({
     setTimeLeft(GAME_DURATION_SECONDS);
     setLastResult(null);
     setLandmarks(null);
+    setUnlockedAchievement(undefined);
+    gameStatusRef.current = 'ACTIVE';
     setGameStatus('ACTIVE');
     isSuccessCooldownRef.current = false;
     setIsSuccessHold(false);
@@ -291,30 +573,20 @@ const GameScreen: React.FC<GameScreenProps> = ({
     currentChallengeRef.current = firstChallenge;
     setCurrentChallenge(firstChallenge);
 
-    // Countdown timer
-    let remaining = GAME_DURATION_SECONDS;
-    timerRef.current = setInterval(() => {
-      remaining -= 1;
-      setTimeLeft(remaining);
-      if (remaining <= 0) {
-        endGame();
-      }
-    }, 1000);
-
-    // Fast real-time pose tracking loop (every 250ms for near-instant response)
-    detectionRef.current = setInterval(async () => {
-      await captureAndDetect();
-    }, 250);
-  }, [captureAndDetect, endGame]);
+    startActiveLoops(GAME_DURATION_SECONDS);
+  }, [resetHold, startActiveLoops]);
 
   // ── Countdown → Start ───────────────────────────────────────
 
   const startCountdown = useCallback(() => {
+    clearIntervals();
+    resetHold();
+    gameStatusRef.current = 'COUNTDOWN';
     setGameStatus('COUNTDOWN');
     setCountdown(3);
     setLandmarks(null);
 
-    // Run pose detection during countdown so GetReadyOverlay reflects full body status
+    // Run pose detection during countdown so GetReadyOverlay reflects body status
     detectionRef.current = setInterval(async () => {
       await captureAndDetect();
     }, 300);
@@ -332,12 +604,14 @@ const GameScreen: React.FC<GameScreenProps> = ({
         startGame();
       }
     }, 1000);
-  }, [captureAndDetect, startGame]);
+  }, [captureAndDetect, resetHold, startGame]);
 
   const restartGame = useCallback(() => {
     setShowSummary(false);
     setIsPaused(false);
     clearIntervals();
+    resetHold();
+    gameStatusRef.current = 'IDLE';
     setGameStatus('IDLE');
     setTimeLeft(GAME_DURATION_SECONDS);
     setScore(0);
@@ -347,46 +621,41 @@ const GameScreen: React.FC<GameScreenProps> = ({
     setIsSuccessHold(false);
     isSuccessCooldownRef.current = false;
     startCountdown();
-  }, [startCountdown]);
+  }, [resetHold, startCountdown]);
 
   // ── Pause Handlers (Oki PauseDialog integration) ───────────
 
   const handlePause = useCallback(() => {
     clearIntervals();
+    resetHold();
+    gameStatusRef.current = 'PAUSED';
     setIsPaused(true);
-  }, []);
+  }, [resetHold]);
 
   const handleResume = useCallback(() => {
     setIsPaused(false);
-    let remaining = timeLeft;
-    timerRef.current = setInterval(() => {
-      remaining -= 1;
-      setTimeLeft(remaining);
-      if (remaining <= 0) {
-        endGame();
-      }
-    }, 1000);
-
-    detectionRef.current = setInterval(async () => {
-      await captureAndDetect();
-    }, 250);
-  }, [timeLeft, endGame, captureAndDetect]);
+    gameStatusRef.current = 'ACTIVE';
+    startActiveLoops(timeLeft);
+  }, [timeLeft, startActiveLoops]);
 
   const handleRestartFromPause = useCallback(() => {
     setIsPaused(false);
     clearIntervals();
+    resetHold();
     startCountdown();
-  }, [startCountdown]);
+  }, [resetHold, startCountdown]);
 
   const handleQuitFromPause = useCallback(() => {
     setIsPaused(false);
     clearIntervals();
+    resetHold();
+    gameStatusRef.current = 'IDLE';
     setGameStatus('IDLE');
     setLandmarks(null);
     if (onBackToMenu) {
       onBackToMenu();
     }
-  }, [onBackToMenu]);
+  }, [onBackToMenu, resetHold]);
 
   // ── Permission Screen ───────────────────────────────────────
 
@@ -459,7 +728,9 @@ const GameScreen: React.FC<GameScreenProps> = ({
         <PoseOverlay
           landmarks={landmarks}
           isMatched={Boolean(
-            isSuccessHold || (lastResult?.isValid && lastResult.label === currentChallenge.poseLabel),
+            isSuccessHold ||
+              holdSecondsLeft !== null ||
+              (lastResult?.isValid && lastResult.label === currentChallenge.poseLabel),
           )}
           resizeMode={resizeMode}
         />
@@ -512,13 +783,12 @@ const GameScreen: React.FC<GameScreenProps> = ({
       {gameStatus === 'ACTIVE' && (
         <View style={styles.challengeCard}>
           <View style={styles.challengeHeader}>
-            <Text style={styles.challengeEmoji}>{currentChallenge.emoji}</Text>
             <View style={styles.challengeTitleBlock}>
               <Text style={styles.challengeLabel}>TANTANGAN SAAT INI:</Text>
               <Text style={styles.challengeText}>{currentChallenge.displayName}</Text>
             </View>
             <TouchableOpacity style={styles.skipButton} onPress={skipChallenge}>
-              <Text style={styles.skipButtonText}>⏭️ Ganti</Text>
+              <Text style={styles.skipButtonText}>Ganti</Text>
             </TouchableOpacity>
           </View>
 
@@ -527,11 +797,30 @@ const GameScreen: React.FC<GameScreenProps> = ({
             <Text style={styles.challengeInstruction}>{currentChallenge.instruction}</Text>
           </View>
 
-          {/* Live Pose Detection Feedback */}
+          {/* Live Pose Detection & Compact 3s Hold Countdown */}
           {isSuccessHold ? (
             <Text style={[styles.feedbackText, styles.feedbackSuccess]}>
-              {`🎉 Pose Cocok! +${currentChallenge.pointsReward} pts — Tahan sejenak...`}
+              {`🎉 Pose Cocok! +${currentChallenge.pointsReward} pts`}
             </Text>
+          ) : holdSecondsLeft !== null ? (
+            <View style={styles.holdContainer}>
+              <View style={styles.holdRow}>
+                <View style={styles.holdBadge}>
+                  <Text style={styles.holdBadgeText}>
+                    {`⏱️ Tahan pose ${holdSecondsLeft}d`}
+                  </Text>
+                </View>
+                <Text style={styles.holdHintText}>Pertahankan sebentar...</Text>
+              </View>
+              <View style={styles.holdTrack}>
+                <View
+                  style={[
+                    styles.holdFill,
+                    { width: `${Math.round(holdProgress * 100)}%` },
+                  ]}
+                />
+              </View>
+            </View>
           ) : lastResult ? (
             <Text
               style={[
@@ -541,14 +830,14 @@ const GameScreen: React.FC<GameScreenProps> = ({
                   : styles.feedbackFail,
               ]}>
               {lastResult.isValid && lastResult.label === currentChallenge.poseLabel
-                ? '✅ Pose Cocok!'
+                ? '✅ Pose Cocok! Tahan 3 detik...'
                 : lastResult.isValid
                 ? `⚠️ Terdeteksi ${lastResult.label.replace(/_/g, ' ')}`
-                : '❌ Pose belum pas, ikuti instruksi di atas!'}
+                : '❌ Ikuti pose sesuai instruksi di atas'}
             </Text>
           ) : (
             <Text style={styles.feedbackIdle}>
-              👤 Posisikan tubuh menghadap kamera
+              👤 Posisikan tubuh bagian atas menghadap kamera
             </Text>
           )}
         </View>
@@ -573,7 +862,7 @@ const GameScreen: React.FC<GameScreenProps> = ({
             </Text>
           </View>
           <Text style={styles.infoText}>
-            Posisikan kamera agar seluruh tubuh terlihat dari kepala hingga kaki.
+            Posisikan kamera agar tubuh bagian atas hingga pinggul terlihat jelas.
           </Text>
           <Text style={styles.subInfoText}>
             Pinch layar atau tekan tombol Wide untuk zoom out.
@@ -594,9 +883,10 @@ const GameScreen: React.FC<GameScreenProps> = ({
         <ResultCard
           poseCount={finalPoses}
           posePerMinute={finalPoses / (GAME_DURATION_SECONDS / 60)}
-          streakFrom={1}
-          streakTo={finalPoses > 0 ? 2 : 1}
-          saved={!isSaving}
+          streakFrom={streakFrom}
+          streakTo={streakTo}
+          newAchievement={unlockedAchievement}
+          saved={!isSaving && userId !== 'guest-player'}
           onPlayAgain={restartGame}
           onContinue={() => {
             setShowSummary(false);
@@ -711,7 +1001,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: 12,
   },
-  challengeEmoji: { fontSize: 38 },
   challengeTitleBlock: { flex: 1 },
   challengeLabel: { color: COLORS.primary, fontSize: 11, fontWeight: 'bold', letterSpacing: 0.5 },
   challengeText: { color: '#FFF', fontSize: 22, fontWeight: 'bold' },
@@ -748,6 +1037,45 @@ const styles = StyleSheet.create({
   feedbackSuccess: { color: '#00FF66' },
   feedbackFail: { color: '#FF7043' },
   feedbackIdle: { color: '#AAA', fontSize: 12, textAlign: 'center', fontStyle: 'italic' },
+  holdContainer: {
+    marginTop: 4,
+    gap: 6,
+  },
+  holdRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  holdBadge: {
+    backgroundColor: 'rgba(0, 255, 102, 0.2)',
+    borderWidth: 1,
+    borderColor: '#00FF66',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+  },
+  holdBadgeText: {
+    color: '#00FF66',
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  holdHintText: {
+    color: '#D5FFE6',
+    fontSize: 12,
+    fontWeight: '500',
+  },
+  holdTrack: {
+    height: 4,
+    borderRadius: 2,
+    backgroundColor: 'rgba(255, 255, 255, 0.16)',
+    overflow: 'hidden',
+  },
+  holdFill: {
+    height: '100%',
+    backgroundColor: '#00FF66',
+    borderRadius: 2,
+  },
 
   // Idle Overlay
   idleOverlay: {

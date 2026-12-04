@@ -58,6 +58,13 @@ export type PoseLabel =
   | 'HANDS_UP'
   | 'HAND_RIGHT_UP'
   | 'HAND_LEFT_UP'
+  | 'HANDS_ON_HIPS'
+  | 'ARMS_CROSSED'
+  | 'BICEP_FLEX'
+  | 'PRAYER_POSE'
+  | 'OVERHEAD_CLAP'
+  | 'SIDE_LEAN'
+  | 'W_POSE'
   | 'SQUAT'
   | 'LUNGE_LEFT'
   | 'LUNGE_RIGHT'
@@ -110,6 +117,15 @@ export interface UserStats {
   totalPoses: number;
   bestScore: number;
   averageAccuracy: number;
+  currentStreak?: number;
+  bestStreak?: number;
+  lastStreakDate?: string; // YYYY-MM-DD (local time)
+}
+
+export interface StatsUpdateResult {
+  streakFrom: number;
+  streakTo: number;
+  stats: UserStats;
 }
 
 export interface Achievement {
@@ -118,6 +134,15 @@ export interface Achievement {
   description: string;
   emoji: string;
   unlockedAt?: number;   // Unix ms, undefined = locked
+  requiredGames?: number;
   requiredScore?: number;
   requiredPoses?: number;
+  requiredAccuracy?: number;
+  requiredStreak?: number;
+  order?: number;
+}
+
+export interface AchievementWithProgress extends Achievement {
+  progress: number;
+  target: number;
 }

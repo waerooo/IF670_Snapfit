@@ -4,6 +4,10 @@ import AppNavigator from '../../src/navigation/AppNavigator';
 
 // GameScreen memakai kamera native yang tidak tersedia di Jest.
 jest.mock('../../src/screens/GameScreen', () => () => null);
+jest.mock('../../src/services/firebase/databaseService', () => ({
+  fetchAchievements: jest.fn().mockResolvedValue([]),
+  fetchUserStats: jest.fn().mockResolvedValue(null),
+}));
 jest.mock('react-native-safe-area-context', () =>
   require('react-native-safe-area-context/jest/mock').default,
 );
