@@ -50,6 +50,7 @@ import GetReadyOverlay from '../../components/game/GetReadyOverlay';
 import GameHud from '../../components/game/GameHud';
 import PauseDialog from '../../components/game/PauseDialog';
 import ResultCard, { type ResultAchievement } from '../../components/game/ResultCard';
+import { backgroundMusic } from '../../services/audio';
 
 // ── Challenges with Clear Indonesian UX Instructions ─────────
 
@@ -258,6 +259,18 @@ const GameScreen: React.FC<GameScreenProps> = ({
       setZoom(device.minZoom);
     }
   }, [device]);
+
+  // Musik latar: hanya berbunyi saat game aktif dan tidak dijeda
+  useEffect(() => {
+    if (gameStatus === 'ACTIVE' && !isPaused) {
+      backgroundMusic.start();
+    } else {
+      backgroundMusic.stop();
+    }
+    return () => {
+      backgroundMusic.stop();
+    };
+  }, [gameStatus, isPaused]);
 
   // Flip between front and back camera
   const toggleCameraPosition = useCallback(() => {
