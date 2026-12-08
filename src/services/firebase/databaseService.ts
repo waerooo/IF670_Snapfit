@@ -100,7 +100,9 @@ export async function saveGameSession(
     return `guest-local-${Date.now()}`;
   }
 
-  console.log('[Firestore] Attempting to save gameSession:', session);
+  if (__DEV__) {
+    console.log('[Firestore] Attempting to save gameSession:', session);
+  }
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   try {
     const colRef = collection(db, SESSIONS_COL);
@@ -118,7 +120,9 @@ export async function saveGameSession(
 
     const docRef = await Promise.race([savePromise, timeoutPromise]);
     clearTimeout(timeoutId);
-    console.log('[Firestore] SUCCESS! Document created with ID:', docRef.id);
+    if (__DEV__) {
+      console.log('[Firestore] SUCCESS! Document created with ID:', docRef.id);
+    }
 
     // Update aggregate stats & daily streak asynchronously (non-blocking)
     _incrementUserStats(session.userId, session)

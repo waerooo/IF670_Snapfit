@@ -108,11 +108,18 @@ describe('StatisticsScreen', () => {
     expect(text).not.toContain('Akurasi per sesi');
   });
 
-  it('menampilkan pesan galat bila pemuatan gagal', async () => {
-    loadStats.mockRejectedValue(new Error('gagal'));
-    loadSessions.mockResolvedValue([]);
-    const text = screenText(await renderScreen());
-    expect(text).toContain('tidak dapat dimuat');
+  it('menampilkan pesan galat bila pemuatan gagal dan dapat coba lagi', async () => {
+    loadStats.mockRejectedValueOnce(new Error('gagal'));
+    loadSessions.mockResolvedValueOnce([]);
+    const renderer = await renderScreen();
+    expect(screenText(renderer)).toContain('tidak dapat dimuat');
+
+    loadStats.mockResolvedValueOnce(null);
+    loadSessions.mockResolvedValueOnce([]);
+    await act(async () => {
+      await renderer.root.findByProps({testID: 'statistics-retry'}).props.onPress();
+    });
+    expect(loadStats).toHaveBeenCalledTimes(2);
   });
 
   it('tombol kembali memanggil onBack', async () => {

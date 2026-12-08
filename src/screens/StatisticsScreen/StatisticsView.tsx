@@ -29,6 +29,7 @@ interface StatisticsViewProps {
   isLoading: boolean;
   hasError: boolean;
   onBack: () => void;
+  onRetry?: () => void;
 }
 
 /** Tanggal singkat "dd/MM" dari waktu Unix (milidetik). */
@@ -52,6 +53,7 @@ const StatisticsView: React.FC<StatisticsViewProps> = ({
   isLoading,
   hasError,
   onBack,
+  onRetry,
 }) => {
   const shownStats = stats ?? EMPTY_STATS;
   // Data dari server berurutan terbaru lebih dulu; grafik dibaca dari lama ke baru.
@@ -85,6 +87,15 @@ const StatisticsView: React.FC<StatisticsViewProps> = ({
           <Text style={styles.centerText}>
             Statistik tidak dapat dimuat. Coba lagi nanti.
           </Text>
+          {onRetry ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={onRetry}
+              style={styles.retryButton}
+              testID="statistics-retry">
+              <Text style={styles.retryText}>Coba Lagi</Text>
+            </Pressable>
+          ) : null}
         </View>
       ) : isEmpty ? (
         <View style={styles.center}>
@@ -186,6 +197,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: SPACING.lg,
   },
   centerText: {...TYPOGRAPHY.bodyLg, color: PALETTE.onBackgroundMuted, textAlign: 'center'},
+  retryButton: {
+    backgroundColor: PALETTE.primary,
+    borderRadius: RADIUS.button,
+    paddingHorizontal: SPACING.lg,
+    paddingVertical: SPACING.sm,
+  },
+  retryText: {...TYPOGRAPHY.labelMd, color: PALETTE.white},
   content: {gap: SPACING.md, paddingBottom: SPACING.lg},
   grid: {flexDirection: 'row', flexWrap: 'wrap', gap: SPACING.sm},
   gridItem: {width: '48%'},

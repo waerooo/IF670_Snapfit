@@ -25,6 +25,7 @@ const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
   const [sessions, setSessions] = useState<GameSession[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
+  const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -55,7 +56,7 @@ const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
     return () => {
       cancelled = true;
     };
-  }, [userId]);
+  }, [reloadCount, userId]);
 
   return (
     <StatisticsView
@@ -64,6 +65,7 @@ const StatisticsScreen: React.FC<StatisticsScreenProps> = ({
       isLoading={isLoading}
       hasError={hasError}
       onBack={onBack}
+      onRetry={() => setReloadCount(c => c + 1)}
     />
   );
 };
