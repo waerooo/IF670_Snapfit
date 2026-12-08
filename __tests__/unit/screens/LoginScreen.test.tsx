@@ -25,7 +25,7 @@ describe('LoginScreen', () => {
     });
 
     expect(signIn).not.toHaveBeenCalled();
-    expect(renderer.root.findByProps({ children: 'Masukkan email dan kata sandi.' })).toBeTruthy();
+    expect(renderer.root.findByProps({ children: 'Please enter your email and password.' })).toBeTruthy();
   });
 
   it('signs in with a trimmed email and the entered password', async () => {
@@ -61,6 +61,6 @@ describe('LoginScreen', () => {
       await renderer.root.findByProps({ testID: 'login-submit' }).props.onPress();
     });
 
-    expect(renderer.root.findByProps({ children: 'Email atau kata sandi salah.' })).toBeTruthy();
+    expect(renderer.root.findByProps({ children: 'Incorrect email or password.' })).toBeTruthy();
   });
 });

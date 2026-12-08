@@ -68,24 +68,24 @@ const StatisticsView: React.FC<StatisticsViewProps> = ({
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Kembali"
+          accessibilityLabel="Back"
           hitSlop={SPACING.md}
           onPress={onBack}
           testID="statistics-back">
           <Text style={styles.back}>‹</Text>
         </Pressable>
-        <Text style={styles.title}>Statistik</Text>
+        <Text style={styles.title}>Statistics</Text>
       </View>
 
       {isLoading ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={PALETTE.onBackgroundMuted} />
-          <Text style={styles.centerText}>Memuat statistik...</Text>
+          <Text style={styles.centerText}>Loading statistics...</Text>
         </View>
       ) : hasError ? (
         <View style={styles.center}>
           <Text style={styles.centerText}>
-            Statistik tidak dapat dimuat. Coba lagi nanti.
+            Could not load statistics. Please try again later.
           </Text>
           {onRetry ? (
             <Pressable
@@ -93,14 +93,14 @@ const StatisticsView: React.FC<StatisticsViewProps> = ({
               onPress={onRetry}
               style={styles.retryButton}
               testID="statistics-retry">
-              <Text style={styles.retryText}>Coba Lagi</Text>
+              <Text style={styles.retryText}>Try Again</Text>
             </Pressable>
           ) : null}
         </View>
       ) : isEmpty ? (
         <View style={styles.center}>
           <Text style={styles.centerText}>
-            Belum ada permainan. Main dulu untuk melihat statistikmu.
+            No games played yet. Play a session to see your stats.
           </Text>
         </View>
       ) : (
@@ -109,31 +109,31 @@ const StatisticsView: React.FC<StatisticsViewProps> = ({
           showsVerticalScrollIndicator={false}>
           <View style={styles.grid}>
             <StatCard
-              label="Permainan"
+              label="Games"
               value={shownStats.totalGames}
               style={styles.gridItem}
               testID="statistics-stat-games"
             />
             <StatCard
-              label="Total skor"
+              label="Total Score"
               value={shownStats.totalScore}
               style={styles.gridItem}
               testID="statistics-stat-score"
             />
             <StatCard
-              label="Skor terbaik"
+              label="Best Score"
               value={shownStats.bestScore}
               style={styles.gridItem}
               testID="statistics-stat-best"
             />
             <StatCard
-              label="Pose berhasil"
+              label="Poses Completed"
               value={shownStats.totalPoses}
               style={styles.gridItem}
               testID="statistics-stat-poses"
             />
             <StatCard
-              label="Rata-rata akurasi"
+              label="Avg Accuracy"
               value={`${Math.round(shownStats.averageAccuracy)}%`}
               style={styles.gridItemWide}
               testID="statistics-stat-accuracy"
@@ -142,7 +142,7 @@ const StatisticsView: React.FC<StatisticsViewProps> = ({
 
           <View style={styles.chartCard}>
             <Text style={styles.chartTitle}>
-              {`Skor ${chronological.length} sesi terakhir`}
+              {`Last ${chronological.length} sessions score`}
             </Text>
             <BarChart
               testID="statistics-chart-score"
@@ -150,12 +150,12 @@ const StatisticsView: React.FC<StatisticsViewProps> = ({
                 label: formatShortDate(item.timestamp),
                 value: item.score,
               }))}
-              emptyText="Belum ada sesi."
+              emptyText="No sessions yet."
             />
           </View>
 
           <View style={styles.chartCard}>
-            <Text style={styles.chartTitle}>Akurasi per sesi</Text>
+            <Text style={styles.chartTitle}>Accuracy per session</Text>
             <BarChart
               testID="statistics-chart-accuracy"
               data={chronological.map(item => ({
@@ -165,7 +165,7 @@ const StatisticsView: React.FC<StatisticsViewProps> = ({
               maxValue={100}
               valueSuffix="%"
               barColor={PALETTE.success}
-              emptyText="Belum ada sesi."
+              emptyText="No sessions yet."
             />
           </View>
         </ScrollView>

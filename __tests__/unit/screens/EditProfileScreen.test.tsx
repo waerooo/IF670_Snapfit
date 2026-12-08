@@ -63,7 +63,7 @@ describe('EditProfileScreen', () => {
   it('menampilkan nama, email, dan inisial pengguna', async () => {
     const renderer = await render(<EditProfileScreen {...baseProps()} />);
     const text = screenText(renderer);
-    expect(text).toContain('Edit Profil');
+    expect(text).toContain('Edit Profile');
     expect(text).toContain('Gilber Johan');
     expect(text).toContain('gilber@mail.com');
     expect(text).toContain('"GJ"');
@@ -74,10 +74,10 @@ describe('EditProfileScreen', () => {
     const renderer = await render(
       <EditProfileScreen {...baseProps()} onSaveName={onSaveName} />,
     );
-    expect(findButton(renderer, 'Simpan Nama').props.disabled).toBe(true);
+    expect(findButton(renderer, 'Save Name').props.disabled).toBe(true);
 
-    await typeInto(renderer, 'Nama', 'Gilber J');
-    await pressButton(renderer, 'Simpan Nama');
+    await typeInto(renderer, 'Name', 'Gilber J');
+    await pressButton(renderer, 'Save Name');
     expect(onSaveName).toHaveBeenCalledWith('Gilber J');
   });
 
@@ -86,8 +86,8 @@ describe('EditProfileScreen', () => {
     const renderer = await render(
       <EditProfileScreen {...baseProps()} onSaveName={onSaveName} />,
     );
-    await typeInto(renderer, 'Nama', '   ');
-    await pressButton(renderer, 'Simpan Nama');
+    await typeInto(renderer, 'Name', '   ');
+    await pressButton(renderer, 'Save Name');
     expect(onSaveName).not.toHaveBeenCalled();
   });
 
@@ -100,15 +100,15 @@ describe('EditProfileScreen', () => {
       />,
     );
 
-    await pressButton(renderer, 'Ganti Password');
-    expect(screenText(renderer)).toContain('Password saat ini wajib diisi.');
-    expect(screenText(renderer)).toContain('Password baru wajib diisi.');
+    await pressButton(renderer, 'Update Password');
+    expect(screenText(renderer)).toContain('Current password is required.');
+    expect(screenText(renderer)).toContain('New password is required.');
 
-    await typeInto(renderer, 'Password saat ini', 'lama');
-    await typeInto(renderer, 'Password baru', 'baru');
-    await typeInto(renderer, 'Ulangi password baru', 'beda');
-    await pressButton(renderer, 'Ganti Password');
-    expect(screenText(renderer)).toContain('Konfirmasi password tidak sama.');
+    await typeInto(renderer, 'Current Password', 'lama');
+    await typeInto(renderer, 'New Password', 'baru');
+    await typeInto(renderer, 'Confirm New Password', 'beda');
+    await pressButton(renderer, 'Update Password');
+    expect(screenText(renderer)).toContain('Passwords do not match.');
     expect(onChangePassword).not.toHaveBeenCalled();
   });
 
@@ -120,10 +120,10 @@ describe('EditProfileScreen', () => {
         onChangePassword={onChangePassword}
       />,
     );
-    await typeInto(renderer, 'Password saat ini', 'lama');
-    await typeInto(renderer, 'Password baru', 'baru');
-    await typeInto(renderer, 'Ulangi password baru', 'baru');
-    await pressButton(renderer, 'Ganti Password');
+    await typeInto(renderer, 'Current Password', 'lama');
+    await typeInto(renderer, 'New Password', 'baru');
+    await typeInto(renderer, 'Confirm New Password', 'baru');
+    await pressButton(renderer, 'Update Password');
     expect(onChangePassword).toHaveBeenCalledWith('lama', 'baru');
   });
 
@@ -132,9 +132,9 @@ describe('EditProfileScreen', () => {
       <EditProfileScreen {...baseProps()} isGuest />,
     );
     const text = screenText(renderer);
-    expect(text).toContain('Akun tamu tidak dapat mengubah profil');
-    expect(text).not.toContain('Ganti password');
-    expect(findButton(renderer, 'Simpan Nama')).toBeUndefined();
+    expect(text).toContain('Guest Account');
+    expect(text).not.toContain('Change Password');
+    expect(findButton(renderer, 'Save Name')).toBeUndefined();
   });
 
   it('menampilkan pesan status dari layar induk', async () => {

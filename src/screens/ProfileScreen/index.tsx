@@ -81,12 +81,12 @@ function ProfileScreen({ userId, email, onBack, onSignOut }: ProfileScreenProps)
 
   const displayedStats = stats ?? EMPTY_STATS;
   const statItems = [
-    { key: 'games', label: 'Permainan', value: String(displayedStats.totalGames) },
-    { key: 'score', label: 'Total skor', value: String(displayedStats.totalScore) },
-    { key: 'best', label: 'Skor terbaik', value: String(displayedStats.bestScore) },
-    { key: 'poses', label: 'Pose berhasil', value: String(displayedStats.totalPoses) },
-    { key: 'accuracy', label: 'Rata-rata akurasi', value: `${displayedStats.averageAccuracy}%` },
-    { key: 'streak', label: 'Daily streak', value: `${displayedStats.currentStreak ?? 0} hari` },
+    { key: 'games', label: 'Games', value: String(displayedStats.totalGames) },
+    { key: 'score', label: 'Total Score', value: String(displayedStats.totalScore) },
+    { key: 'best', label: 'Best Score', value: String(displayedStats.bestScore) },
+    { key: 'poses', label: 'Poses Completed', value: String(displayedStats.totalPoses) },
+    { key: 'accuracy', label: 'Avg Accuracy', value: `${displayedStats.averageAccuracy}%` },
+    { key: 'streak', label: 'Daily Streak', value: `${displayedStats.currentStreak ?? 0} days` },
   ];
 
   return (
@@ -106,30 +106,30 @@ function ProfileScreen({ userId, email, onBack, onSignOut }: ProfileScreenProps)
               {(email.trim().charAt(0) || '?').toUpperCase()}
             </Text>
           </View>
-          <Text style={styles.title}>Profil</Text>
-          <Text style={styles.email}>{email || 'Email tidak tersedia'}</Text>
+          <Text style={styles.title}>Profile</Text>
+          <Text style={styles.email}>{email || 'Email not available'}</Text>
           <View style={styles.streakWrapper}>
             <StreakBadge count={displayedStats.currentStreak ?? 0} />
           </View>
         </View>
 
-        <Text style={styles.sectionTitle}>Statistik permainan</Text>
+        <Text style={styles.sectionTitle}>Game Statistics</Text>
         {isLoading ? (
           <View style={styles.statusContainer}>
             <ActivityIndicator size="large" color={COLORS.primary} />
-            <Text style={styles.statusText}>Memuat statistik...</Text>
+            <Text style={styles.statusText}>Loading statistics...</Text>
           </View>
         ) : hasError ? (
           <View style={styles.statusContainer}>
             <Text style={styles.statusText}>
-              Statistik tidak dapat dimuat. Periksa koneksi lalu coba lagi.
+              Could not load statistics. Check your connection and try again.
             </Text>
             <Pressable
               accessibilityRole="button"
               onPress={() => setReloadCount(count => count + 1)}
               style={styles.retryButton}
               testID="profile-retry">
-              <Text style={styles.retryText}>Coba Lagi</Text>
+              <Text style={styles.retryText}>Try Again</Text>
             </Pressable>
           </View>
         ) : (
@@ -156,7 +156,7 @@ function ProfileScreen({ userId, email, onBack, onSignOut }: ProfileScreenProps)
           {isLoggingOut ? (
             <ActivityIndicator size="small" color="#FF5252" />
           ) : (
-            <Text style={styles.logoutButtonText}>🚪 Keluar dari Akun</Text>
+            <Text style={styles.logoutButtonText}>🚪 Sign Out</Text>
           )}
         </Pressable>
       </ScrollView>

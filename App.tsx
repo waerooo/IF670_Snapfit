@@ -50,7 +50,7 @@ function App() {
   const handleGuestLogin = () => {
     setUser({
       uid: 'guest-player',
-      email: 'tamu@snapfit.local',
+      email: 'guest@snapfit.local',
     });
     setSignedInScreen('menu');
   };

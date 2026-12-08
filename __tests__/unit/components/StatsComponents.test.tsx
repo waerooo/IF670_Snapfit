@@ -129,7 +129,7 @@ describe('ProfileButton', () => {
 
     const button = renderer.root.findAll(
       node =>
-        node.props.accessibilityLabel === 'Profil' &&
+        node.props.accessibilityLabel === 'Profile' &&
         typeof node.props.onPress === 'function',
     )[0];
     await act(async () => {

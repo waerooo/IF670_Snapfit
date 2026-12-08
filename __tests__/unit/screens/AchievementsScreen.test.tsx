@@ -96,7 +96,7 @@ describe('AchievementsScreen', () => {
     });
 
     expect(loadStats).not.toHaveBeenCalled();
-    expect(screenText(renderer)).toContain('Mode Tamu');
+    expect(screenText(renderer)).toContain('Guest Mode');
   });
 
   it('shows retry state when loading fails', async () => {
@@ -110,7 +110,7 @@ describe('AchievementsScreen', () => {
       );
     });
 
-    expect(screenText(renderer)).toContain('tidak dapat dimuat');
+    expect(screenText(renderer)).toContain('Could not load achievements');
 
     loadAchievements.mockResolvedValueOnce([]);
     await act(async () => {

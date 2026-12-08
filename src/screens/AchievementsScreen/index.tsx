@@ -118,7 +118,7 @@ const AchievementsScreen: React.FC<AchievementsScreenProps> = ({
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Kembali"
+          accessibilityLabel="Back"
           hitSlop={SPACING.md}
           onPress={handleBack}
           testID="achievements-back">
@@ -129,26 +129,26 @@ const AchievementsScreen: React.FC<AchievementsScreenProps> = ({
 
       {isGuest ? (
         <Text style={styles.guestNotice}>
-          Mode Tamu: Masuk dengan akun untuk menyimpan pencapaian secara otomatis.
+          Guest Mode: Sign in with an account to save achievements automatically.
         </Text>
       ) : null}
 
       {isLoading ? (
         <View style={styles.center}>
           <ActivityIndicator size="large" color={PALETTE.onBackgroundMuted} />
-          <Text style={styles.centerText}>Memuat pencapaian...</Text>
+          <Text style={styles.centerText}>Loading achievements...</Text>
         </View>
       ) : hasError ? (
         <View style={styles.center}>
           <Text style={styles.centerText}>
-            Pencapaian tidak dapat dimuat. Periksa koneksi lalu coba lagi.
+            Could not load achievements. Check your connection and try again.
           </Text>
           <Pressable
             accessibilityRole="button"
             onPress={() => setReloadCount(c => c + 1)}
             style={styles.retryButton}
             testID="achievements-retry">
-            <Text style={styles.retryText}>Coba Lagi</Text>
+            <Text style={styles.retryText}>Try Again</Text>
           </Pressable>
         </View>
       ) : (

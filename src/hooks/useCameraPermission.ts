@@ -52,11 +52,11 @@ export const useCameraPermission = () => {
     } else if (result === RESULTS.BLOCKED) {
       setStatus('blocked');
       Alert.alert(
-        'Izin Kamera Diperlukan',
-        'SnapFit membutuhkan akses kamera untuk Pose Detection. Silakan aktifkan izin kamera di Pengaturan.',
+        'Camera Permission Required',
+        'SnapFit needs camera access for Pose Detection. Please enable camera permission in Settings.',
         [
-          {text: 'Batal', style: 'cancel'},
-          {text: 'Buka Pengaturan', onPress: () => Linking.openSettings()},
+          {text: 'Cancel', style: 'cancel'},
+          {text: 'Open Settings', onPress: () => Linking.openSettings()},
         ],
       );
       return false;

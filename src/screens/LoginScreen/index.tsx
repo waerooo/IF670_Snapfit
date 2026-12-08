@@ -27,21 +27,21 @@ function getSignInErrorMessage(error: unknown): string {
 
   switch (code) {
     case 'auth/invalid-email':
-      return 'Format email tidak valid.';
+      return 'Invalid email format.';
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
     case 'auth/user-not-found':
-      return 'Email atau kata sandi salah.';
+      return 'Incorrect email or password.';
     case 'auth/user-disabled':
-      return 'Akun ini dinonaktifkan.';
+      return 'This account has been disabled.';
     case 'auth/too-many-requests':
-      return 'Terlalu banyak percobaan masuk. Coba lagi nanti.';
+      return 'Too many sign-in attempts. Please try again later.';
     case 'auth/network-request-failed':
-      return 'Tidak dapat terhubung. Periksa koneksi internet.';
+      return 'Unable to connect. Please check your internet connection.';
     case 'auth/operation-not-allowed':
-      return 'Login email dan kata sandi belum diaktifkan di Firebase.';
+      return 'Email & password sign-in is not enabled in Firebase.';
     default:
-      return 'Gagal masuk. Silakan coba lagi.';
+      return 'Sign-in failed. Please try again.';
   }
 }
 
@@ -59,7 +59,7 @@ function LoginScreen({ onPressRegister, onPressGuest }: LoginScreenProps) {
 
     const normalizedEmail = email.trim();
     if (!normalizedEmail || !password) {
-      setErrorMessage('Masukkan email dan kata sandi.');
+      setErrorMessage('Please enter your email and password.');
       return;
     }
 
@@ -87,12 +87,12 @@ function LoginScreen({ onPressRegister, onPressGuest }: LoginScreenProps) {
               <Text style={styles.logoText}>S</Text>
             </View>
             <Text style={styles.title}>{SNAP_FIT_APP_NAME}</Text>
-            <Text style={styles.subtitle}>Masuk dan mulai bergerak</Text>
+            <Text style={styles.subtitle}>Sign in and start moving</Text>
           </View>
 
           <View style={styles.form}>
-            <Text style={styles.heading}>Selamat datang kembali</Text>
-            <Text style={styles.helper}>Masuk menggunakan akun kamu.</Text>
+            <Text style={styles.heading}>Welcome back</Text>
+            <Text style={styles.helper}>Sign in to your account.</Text>
 
             <Text style={styles.label}>Email</Text>
             <TextInput
@@ -105,7 +105,7 @@ function LoginScreen({ onPressRegister, onPressGuest }: LoginScreenProps) {
                 setEmail(value);
                 setErrorMessage('');
               }}
-              placeholder="nama@email.com"
+              placeholder="name@email.com"
               placeholderTextColor="#77778A"
               returnKeyType="next"
               style={styles.input}
@@ -114,10 +114,10 @@ function LoginScreen({ onPressRegister, onPressGuest }: LoginScreenProps) {
               value={email}
             />
 
-            <Text style={styles.label}>Kata sandi</Text>
+            <Text style={styles.label}>Password</Text>
             <View style={styles.passwordField}>
               <TextInput
-                accessibilityLabel="Kata sandi"
+                accessibilityLabel="Password"
                 autoCapitalize="none"
                 autoComplete="password"
                 onChangeText={value => {
@@ -125,7 +125,7 @@ function LoginScreen({ onPressRegister, onPressGuest }: LoginScreenProps) {
                   setErrorMessage('');
                 }}
                 onSubmitEditing={handleSignIn}
-                placeholder="Masukkan kata sandi"
+                placeholder="Enter password"
                 placeholderTextColor="#77778A"
                 returnKeyType="go"
                 secureTextEntry={!isPasswordVisible}
@@ -137,12 +137,12 @@ function LoginScreen({ onPressRegister, onPressGuest }: LoginScreenProps) {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={
-                  isPasswordVisible ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'
+                  isPasswordVisible ? 'Hide password' : 'Show password'
                 }
                 onPress={() => setIsPasswordVisible(visible => !visible)}
                 style={styles.visibilityButton}>
                 <Text style={styles.visibilityText}>
-                  {isPasswordVisible ? 'Sembunyikan' : 'Lihat'}
+                  {isPasswordVisible ? 'Hide' : 'Show'}
                 </Text>
               </Pressable>
             </View>
@@ -166,7 +166,7 @@ function LoginScreen({ onPressRegister, onPressGuest }: LoginScreenProps) {
               {isSubmitting ? (
                 <ActivityIndicator color={COLORS.text} />
               ) : (
-                <Text style={styles.submitButtonText}>Masuk</Text>
+                <Text style={styles.submitButtonText}>Sign In</Text>
               )}
             </Pressable>
             <Pressable
@@ -176,7 +176,7 @@ function LoginScreen({ onPressRegister, onPressGuest }: LoginScreenProps) {
               style={styles.registerLink}
               testID="login-register">
               <Text style={styles.registerText}>
-                Belum punya akun? <Text style={styles.registerTextEmphasis}>Daftar</Text>
+                Don't have an account? <Text style={styles.registerTextEmphasis}>Sign Up</Text>
               </Text>
             </Pressable>
 
@@ -188,7 +188,7 @@ function LoginScreen({ onPressRegister, onPressGuest }: LoginScreenProps) {
                 style={styles.guestLink}
                 testID="login-guest">
                 <Text style={styles.guestText}>
-                  Atau coba game <Text style={styles.guestTextEmphasis}>Sebagai Tamu (Guest) →</Text>
+                  Or try the game <Text style={styles.guestTextEmphasis}>As Guest →</Text>
                 </Text>
               </Pressable>
             )}

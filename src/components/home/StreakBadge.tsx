@@ -11,7 +11,7 @@ interface StreakBadgeProps {
 const StreakBadge: React.FC<StreakBadgeProps> = ({count, style}) => (
   <View
     accessible
-    accessibilityLabel={`Streak ${count} hari`}
+    accessibilityLabel={`${count}-day streak`}
     style={[styles.container, style]}>
     <Text style={styles.icon}>🔥</Text>
     <Text style={styles.count}>{count}</Text>

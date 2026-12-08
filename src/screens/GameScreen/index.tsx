@@ -69,7 +69,7 @@ const CHALLENGES: ChallengeWithInstruction[] = [
     emoji: '',
     durationMs: HOLD_DURATION_MS,
     pointsReward: 10,
-    instruction: 'Rentangkan kedua tangan ke samping sejajar bahu (huruf T)',
+    instruction: 'Extend both arms out to the sides at shoulder level (forming a T)',
   },
   {
     id: '2',
@@ -78,52 +78,52 @@ const CHALLENGES: ChallengeWithInstruction[] = [
     emoji: '',
     durationMs: HOLD_DURATION_MS,
     pointsReward: 8,
-    instruction: 'Angkat kedua tangan terbuka ke atas membentuk huruf Y / V',
+    instruction: 'Raise both arms up and outward to form a Y / V shape',
   },
   {
     id: '3',
     poseLabel: 'HAND_RIGHT_UP',
-    displayName: 'Tangan Kanan!',
+    displayName: 'Right Hand Up!',
     emoji: '',
     durationMs: HOLD_DURATION_MS,
     pointsReward: 8,
-    instruction: 'Angkat tangan kanan ke atas kepala, tangan kiri di bawah',
+    instruction: 'Raise your right hand above your head, keep your left hand down',
   },
   {
     id: '4',
     poseLabel: 'HAND_LEFT_UP',
-    displayName: 'Tangan Kiri!',
+    displayName: 'Left Hand Up!',
     emoji: '',
     durationMs: HOLD_DURATION_MS,
     pointsReward: 8,
-    instruction: 'Angkat tangan kiri ke atas kepala, tangan kanan di bawah',
+    instruction: 'Raise your left hand above your head, keep your right hand down',
   },
   {
     id: '5',
     poseLabel: 'HANDS_ON_HIPS',
-    displayName: 'Berkacak Pinggang',
+    displayName: 'Hands on Hips',
     emoji: '',
     durationMs: HOLD_DURATION_MS,
     pointsReward: 10,
-    instruction: 'Letakkan kedua tangan di pinggang dengan siku menekuk ke luar',
+    instruction: 'Place both hands on your hips with elbows bent outward',
   },
   {
     id: '6',
     poseLabel: 'ARMS_CROSSED',
-    displayName: 'Silang Tangan',
+    displayName: 'Crossed Arms',
     emoji: '',
     durationMs: HOLD_DURATION_MS,
     pointsReward: 10,
-    instruction: 'Silangkan kedua lengan di depan dada',
+    instruction: 'Cross both arms in front of your chest',
   },
   {
     id: '7',
     poseLabel: 'BICEP_FLEX',
-    displayName: 'Pose Otot!',
+    displayName: 'Bicep Flex!',
     emoji: '',
     durationMs: HOLD_DURATION_MS,
     pointsReward: 10,
-    instruction: 'Angkat lengan sejajar bahu dan tekuk kedua siku ke atas (pose bisep)',
+    instruction: 'Lift arms to shoulder level and bend both elbows upward',
   },
   {
     id: '8',
@@ -132,25 +132,25 @@ const CHALLENGES: ChallengeWithInstruction[] = [
     emoji: '',
     durationMs: HOLD_DURATION_MS,
     pointsReward: 10,
-    instruction: 'Satukan kedua telapak tangan tepat di depan dada',
+    instruction: 'Press both palms together right in front of your chest',
   },
   {
     id: '9',
     poseLabel: 'OVERHEAD_CLAP',
-    displayName: 'Diamond Atas',
+    displayName: 'Overhead Clap',
     emoji: '',
     durationMs: HOLD_DURATION_MS,
     pointsReward: 10,
-    instruction: 'Angkat kedua tangan ke atas kepala dengan telapak saling bertemu',
+    instruction: 'Raise both hands above your head with palms touching',
   },
   {
     id: '10',
     poseLabel: 'SIDE_LEAN',
-    displayName: 'Miring ke Samping',
+    displayName: 'Side Lean',
     emoji: '',
     durationMs: HOLD_DURATION_MS,
     pointsReward: 10,
-    instruction: 'Satu tangan ke atas kepala, satunya di bawah sambil miringkan badan',
+    instruction: 'Raise one arm overhead and the other down while leaning to the side',
   },
   {
     id: '11',
@@ -159,7 +159,7 @@ const CHALLENGES: ChallengeWithInstruction[] = [
     emoji: '',
     durationMs: HOLD_DURATION_MS,
     pointsReward: 10,
-    instruction: 'Turunkan kedua siku di samping rusuk dan angkat tangan membentuk huruf W',
+    instruction: 'Tuck both elbows by your sides and raise hands to form a W',
   },
 ];
 
@@ -663,10 +663,10 @@ const GameScreen: React.FC<GameScreenProps> = ({
     return (
       <View style={styles.centeredContainer}>
         <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.infoText}>Memeriksa izin kamera...</Text>
+        <Text style={styles.infoText}>Checking camera permission...</Text>
         {onBackToMenu && (
           <TouchableOpacity style={styles.primaryButton} onPress={onBackToMenu}>
-            <Text style={styles.primaryButtonText}>Kembali ke Menu</Text>
+            <Text style={styles.primaryButtonText}>Back to Menu</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -677,16 +677,16 @@ const GameScreen: React.FC<GameScreenProps> = ({
     return (
       <View style={styles.centeredContainer}>
         <Text style={styles.icon}>📷</Text>
-        <Text style={styles.titleText}>Izin Kamera Diperlukan</Text>
+        <Text style={styles.titleText}>Camera Permission Required</Text>
         <Text style={styles.infoText}>
-          SnapFit perlu mengakses kamera untuk mendeteksi pose kamu.
+          SnapFit needs camera access to detect your poses.
         </Text>
         <TouchableOpacity style={styles.primaryButton} onPress={requestPermission}>
-          <Text style={styles.primaryButtonText}>Izinkan Kamera</Text>
+          <Text style={styles.primaryButtonText}>Allow Camera</Text>
         </TouchableOpacity>
         {onBackToMenu && (
           <TouchableOpacity style={styles.secondaryButton} onPress={onBackToMenu}>
-            <Text style={styles.secondaryButtonText}>Kembali ke Menu</Text>
+            <Text style={styles.secondaryButtonText}>Back to Menu</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -697,10 +697,10 @@ const GameScreen: React.FC<GameScreenProps> = ({
     return (
       <View style={styles.centeredContainer}>
         <Text style={styles.icon}>❌</Text>
-        <Text style={styles.infoText}>Kamera tidak tersedia di perangkat ini.</Text>
+        <Text style={styles.infoText}>Camera is unavailable on this device.</Text>
         {onBackToMenu && (
           <TouchableOpacity style={styles.primaryButton} onPress={onBackToMenu}>
-            <Text style={styles.primaryButtonText}>Kembali ke Menu</Text>
+            <Text style={styles.primaryButtonText}>Back to Menu</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -750,7 +750,7 @@ const GameScreen: React.FC<GameScreenProps> = ({
             </View>
             <TouchableOpacity style={styles.controlPill} onPress={toggleResizeMode}>
               <Text style={styles.controlPillText}>
-                {resizeMode === 'contain' ? '📐 Full Body' : '📐 Layar Penuh'}
+                {resizeMode === 'contain' ? '📐 Full Body' : '📐 Full Screen'}
               </Text>
             </TouchableOpacity>
             {device.minZoom < 1 && (
@@ -762,7 +762,7 @@ const GameScreen: React.FC<GameScreenProps> = ({
             )}
             <TouchableOpacity style={styles.controlPill} onPress={toggleCameraPosition}>
               <Text style={styles.controlPillText}>
-                🔄 {cameraPosition === 'front' ? 'Kamera Belakang' : 'Kamera Depan'}
+                🔄 {cameraPosition === 'front' ? 'Back Camera' : 'Front Camera'}
               </Text>
             </TouchableOpacity>
           </View>
@@ -784,15 +784,15 @@ const GameScreen: React.FC<GameScreenProps> = ({
         <View style={styles.challengeCard}>
           <View style={styles.challengeHeader}>
             <View style={styles.challengeTitleBlock}>
-              <Text style={styles.challengeLabel}>TANTANGAN SAAT INI:</Text>
+              <Text style={styles.challengeLabel}>CURRENT CHALLENGE:</Text>
               <Text style={styles.challengeText}>{currentChallenge.displayName}</Text>
             </View>
             <TouchableOpacity style={styles.skipButton} onPress={skipChallenge}>
-              <Text style={styles.skipButtonText}>Ganti</Text>
+              <Text style={styles.skipButtonText}>Skip</Text>
             </TouchableOpacity>
           </View>
 
-          {/* Clear Indonesian Instruction */}
+          {/* Clear English Instruction */}
           <View style={styles.instructionBox}>
             <Text style={styles.challengeInstruction}>{currentChallenge.instruction}</Text>
           </View>
@@ -800,17 +800,17 @@ const GameScreen: React.FC<GameScreenProps> = ({
           {/* Live Pose Detection & Compact 3s Hold Countdown */}
           {isSuccessHold ? (
             <Text style={[styles.feedbackText, styles.feedbackSuccess]}>
-              {`🎉 Pose Cocok! +${currentChallenge.pointsReward} pts`}
+              {`🎉 Pose Matched! +${currentChallenge.pointsReward} pts`}
             </Text>
           ) : holdSecondsLeft !== null ? (
             <View style={styles.holdContainer}>
               <View style={styles.holdRow}>
                 <View style={styles.holdBadge}>
                   <Text style={styles.holdBadgeText}>
-                    {`⏱️ Tahan pose ${holdSecondsLeft}d`}
+                    {`⏱️ Hold ${holdSecondsLeft}s`}
                   </Text>
                 </View>
-                <Text style={styles.holdHintText}>Pertahankan sebentar...</Text>
+                <Text style={styles.holdHintText}>Keep holding...</Text>
               </View>
               <View style={styles.holdTrack}>
                 <View
@@ -830,14 +830,14 @@ const GameScreen: React.FC<GameScreenProps> = ({
                   : styles.feedbackFail,
               ]}>
               {lastResult.isValid && lastResult.label === currentChallenge.poseLabel
-                ? '✅ Pose Cocok! Tahan 3 detik...'
+                ? '✅ Pose Matched! Hold for 3 seconds...'
                 : lastResult.isValid
-                ? `⚠️ Terdeteksi ${lastResult.label.replace(/_/g, ' ')}`
-                : '❌ Ikuti pose sesuai instruksi di atas'}
+                ? `⚠️ Detected ${lastResult.label.replace(/_/g, ' ')}`
+                : '❌ Match the pose shown above'}
             </Text>
           ) : (
             <Text style={styles.feedbackIdle}>
-              👤 Posisikan tubuh bagian atas menghadap kamera
+              👤 Position your upper body facing the camera
             </Text>
           )}
         </View>
@@ -858,21 +858,21 @@ const GameScreen: React.FC<GameScreenProps> = ({
           <Text style={styles.appTitle}>SnapFit 💪</Text>
           <View style={styles.userBadge}>
             <Text style={styles.userBadgeText}>
-              👤 Akun: {userId === 'guest-player' ? 'Tamu (Guest)' : userId.length > 16 ? `${userId.slice(0, 12)}...` : userId}
+              👤 Account: {userId === 'guest-player' ? 'Guest' : userId.length > 16 ? `${userId.slice(0, 12)}...` : userId}
             </Text>
           </View>
           <Text style={styles.infoText}>
-            Posisikan kamera agar tubuh bagian atas hingga pinggul terlihat jelas.
+            Position your camera so your upper body down to your hips is clearly visible.
           </Text>
           <Text style={styles.subInfoText}>
-            Pinch layar atau tekan tombol Wide untuk zoom out.
+            Pinch the screen or tap Wide to zoom out.
           </Text>
           <TouchableOpacity style={styles.primaryButton} onPress={startCountdown}>
-            <Text style={styles.primaryButtonText}>Mulai Game (60s)</Text>
+            <Text style={styles.primaryButtonText}>Start Game (60s)</Text>
           </TouchableOpacity>
           {onBackToMenu && (
             <TouchableOpacity style={styles.secondaryButton} onPress={onBackToMenu}>
-              <Text style={styles.secondaryButtonText}>Kembali ke Menu</Text>
+              <Text style={styles.secondaryButtonText}>Back to Menu</Text>
             </TouchableOpacity>
           )}
         </View>

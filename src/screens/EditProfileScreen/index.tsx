@@ -72,11 +72,11 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
   const handleChangePassword = () => {
     const nextCurrentError = currentPassword
       ? null
-      : 'Password saat ini wajib diisi.';
-    const nextNewError = newPassword ? null : 'Password baru wajib diisi.';
+      : 'Current password is required.';
+    const nextNewError = newPassword ? null : 'New password is required.';
     const nextConfirmError =
       newPassword && confirmPassword !== newPassword
-        ? 'Konfirmasi password tidak sama.'
+        ? 'Passwords do not match.'
         : null;
 
     setCurrentError(nextCurrentError);
@@ -95,13 +95,13 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
       <View style={styles.header}>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Kembali"
+          accessibilityLabel="Back"
           hitSlop={SPACING.md}
           onPress={onBack}
           testID="edit-profile-back">
           <Text style={styles.back}>‹</Text>
         </Pressable>
-        <Text style={styles.title}>Edit Profil</Text>
+        <Text style={styles.title}>Edit Profile</Text>
       </View>
 
       <KeyboardAvoidingView
@@ -119,7 +119,7 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
             </View>
             {!isGuest ? (
               <Button
-                title="Ganti Foto"
+                title="Change Photo"
                 variant="outline"
                 onPress={() => onChangePhoto?.()}
                 disabled={!onChangePhoto}
@@ -130,31 +130,31 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
 
           {isGuest ? (
             <View style={styles.card} testID="edit-profile-guest-notice">
-              <Text style={styles.cardTitle}>Akun tamu</Text>
+              <Text style={styles.cardTitle}>Guest Account</Text>
               <Text style={styles.notice}>
-                Akun tamu tidak dapat mengubah profil. Masuk atau daftar untuk
-                mengelola profil dan password.
+                Guest accounts cannot edit profile details. Sign in or register to
+                manage your profile and password.
               </Text>
             </View>
           ) : (
             <>
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Informasi akun</Text>
+                <Text style={styles.cardTitle}>Account Information</Text>
                 <Input
-                  label="Nama"
+                  label="Name"
                   value={name}
                   onChangeText={setName}
                   autoCapitalize="words"
-                  placeholder="Nama kamu"
+                  placeholder="Your name"
                 />
                 <Input
                   label="Email"
                   value={email}
                   editable={false}
-                  hint="Email tidak dapat diubah di halaman ini."
+                  hint="Email cannot be changed on this page."
                 />
                 <Button
-                  title="Simpan Nama"
+                  title="Save Name"
                   onPress={handleSaveName}
                   disabled={!canSaveName}
                   loading={isSaving}
@@ -162,9 +162,9 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
               </View>
 
               <View style={styles.card}>
-                <Text style={styles.cardTitle}>Ganti password</Text>
+                <Text style={styles.cardTitle}>Change Password</Text>
                 <Input
-                  label="Password saat ini"
+                  label="Current Password"
                   value={currentPassword}
                   onChangeText={setCurrentPassword}
                   secureTextEntry
@@ -172,7 +172,7 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
                   error={currentError}
                 />
                 <Input
-                  label="Password baru"
+                  label="New Password"
                   value={newPassword}
                   onChangeText={setNewPassword}
                   secureTextEntry
@@ -180,7 +180,7 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
                   error={newError}
                 />
                 <Input
-                  label="Ulangi password baru"
+                  label="Confirm New Password"
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
                   secureTextEntry
@@ -188,7 +188,7 @@ const EditProfileScreen: React.FC<EditProfileScreenProps> = ({
                   error={confirmError}
                 />
                 <Button
-                  title="Ganti Password"
+                  title="Update Password"
                   onPress={handleChangePassword}
                   disabled={isSaving}
                 />

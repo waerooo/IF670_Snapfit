@@ -28,15 +28,15 @@ function getPasswordErrorMessage(error: unknown): string {
   switch (code) {
     case 'auth/invalid-credential':
     case 'auth/wrong-password':
-      return 'Password salah';
+      return 'Incorrect password.';
     case 'auth/user-disabled':
-      return 'Akun ini dinonaktifkan.';
+      return 'This account has been disabled.';
     case 'auth/too-many-requests':
-      return 'Terlalu banyak percobaan masuk. Coba lagi nanti.';
+      return 'Too many attempts. Please try again later.';
     case 'auth/network-request-failed':
-      return 'Tidak dapat terhubung. Periksa koneksi internet.';
+      return 'Unable to connect. Please check your internet connection.';
     default:
-      return `Gagal menghapus (${String(code)}). Silakan coba lagi.`;
+      return `Failed to delete (${String(code)}). Please try again.`;
   }
 }
 
@@ -122,7 +122,7 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
 
   const handleDeleteAccount = async () => {
     if (password === '') {
-      setErrorMessage('Isikan kata sandi anda');
+      setErrorMessage('Please enter your password.');
       return;
     }
 
@@ -151,7 +151,7 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
         <Text style={styles.title}>Settings</Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Tutup"
+          accessibilityLabel="Close"
           hitSlop={SPACING.sm}
           onPress={onBack}
           disabled = {isLoggingOut || isDeleting}
@@ -164,7 +164,7 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}>
 
-        <Text style={styles.sectionTitle}>Suara</Text>
+        <Text style={styles.sectionTitle}>Sound</Text>
         <View style={styles.card}>
           <SwitchRow
             label="Sound Effect"
@@ -178,7 +178,7 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
           />
         </View>
 
-        <Text style={styles.sectionTitle}>Akun</Text>
+        <Text style={styles.sectionTitle}>Account</Text>
         <View style={styles.accountButtons}>
           {/*tombol untuk nge-logout*/}
           <Button
@@ -190,14 +190,14 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
           {/*tombol untuk buka modal untuk konfirmasi penghapusan data user*/}
           {isGuest ?
             (<Button
-            title="Tidak Bisa Hapus Data"
+            title="Data Deletion Disabled (Guest)"
             variant="thickDestructiveDark"
             onPress={() => {}}
             disabled = {isLoggingOut || isDeleting}
           />)
             :
             (<Button
-            title="Hapus Data User"
+            title="Delete User Data"
             variant="thickDestructiveDark"
             onPress={() => setConfirmDataDelete(true)}
             disabled = {isLoggingOut || isDeleting}
@@ -206,14 +206,14 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
           {/*tombol untuk buka modal untuk konfirmasi penghapusan akun user*/}
           {isGuest ?
             (<Button
-            title="Tidak Bisa Hapus Akun"
+            title="Account Deletion Disabled (Guest)"
             variant="thickDestructive"
             onPress={() => {}}
             disabled = {isLoggingOut || isDeleting}
             />)
             :
             (<Button
-            title="Hapus Akun User"
+            title="Delete Account"
             variant="thickDestructive"
             onPress={() => setConfirmAccountDelete(true)}
             disabled = {isLoggingOut || isDeleting}
@@ -222,7 +222,7 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
         </View>
         
 
-        <Text style={styles.footer}>SnapFit v1.0 · Kelompok 8</Text>
+        <Text style={styles.footer}>SnapFit v1.0 · Group 8</Text>
       </ScrollView>
 
       {/* Dialog konfirmasi hapus data */}
@@ -234,18 +234,18 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
         <View style={styles.overlay}>
           <View style={styles.dialog}>
             <Text style={styles.dialogIcon}>⚠️</Text>
-            <Text style={styles.dialogTitle}>Hapus data anda?</Text>
+            <Text style={styles.dialogTitle}>Delete your data?</Text>
             <Text style={styles.dialogText}>
-              Semua data (streak, poses, achievements) akan terhapus permanen.
+              All progress (streak, poses, achievements) will be permanently removed.
             </Text>
             <Button
-              title="Hapus data"
+              title="Delete Data"
               variant="destructive"
               onPress={handleDeleteData}
               disabled = {isLoggingOut || isDeleting}
             />
             <Button
-              title="Batalkan"
+              title="Cancel"
               variant="outline"
               onPress={() => setConfirmDataDelete(false)}
               disabled = {isLoggingOut || isDeleting}
@@ -263,20 +263,20 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
         <View style={styles.overlay}>
           <View style={styles.dialog}>
             <Text style={styles.dialogIcon}>⚠️</Text>
-            <Text style={styles.dialogTitle}>Hapus akun anda?</Text>
+            <Text style={styles.dialogTitle}>Delete your account?</Text>
             <Text style={styles.dialogText}>
-              Akun dan data anda akan terhapus. Untuk memainkannya lagi, anda perlu membuat akun baru.
+              Your account and data will be permanently deleted. You will need to create a new account to play again.
             </Text>
             <View style={styles.passwordField}>
               <TextInput
-                accessibilityLabel="Kata sandi"
+                accessibilityLabel="Password"
                 autoCapitalize="none"
                 autoComplete="password"
                 onChangeText={value => {
                   setPassword(value);
                   setErrorMessage('');
                 }}
-                placeholder="Masukkan kata sandi"
+                placeholder="Enter password"
                 placeholderTextColor="#77778A"
                 returnKeyType="go"
                 secureTextEntry={!isPasswordVisible}
@@ -288,12 +288,12 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={
-                  isPasswordVisible ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'
+                  isPasswordVisible ? 'Hide password' : 'Show password'
                 }
                 onPress={() => setIsPasswordVisible(visible => !visible)}
                 style={styles.visibilityButton}>
                 <Text style={styles.visibilityText}>
-                  {isPasswordVisible ? 'Sembunyikan' : 'Lihat'}
+                  {isPasswordVisible ? 'Hide' : 'Show'}
                 </Text>
               </Pressable>
             </View>
@@ -303,13 +303,13 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
               </Text>
             ) : null}
             <Button
-              title="Hapus Akun"
+              title="Delete Account"
               variant="destructive"
               onPress={handleDeleteAccount}
               disabled = {isLoggingOut || isDeleting}
             />
             <Button
-              title="Batalkan"
+              title="Cancel"
               variant="outline"
               onPress={() => {
                 setConfirmAccountDelete(false);

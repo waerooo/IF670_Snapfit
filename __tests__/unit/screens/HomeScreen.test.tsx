@@ -53,7 +53,7 @@ describe('HomeScreen', () => {
 
     expect(loadStats).toHaveBeenCalledWith('user-1');
     expect(
-      renderer.root.findByProps({ accessibilityLabel: 'Streak 4 hari' }),
+      renderer.root.findByProps({ accessibilityLabel: '4-day streak' }),
     ).toBeTruthy();
     expect(onOpenProfile).toHaveBeenCalledTimes(1);
     expect(onStartGame).toHaveBeenCalledTimes(1);

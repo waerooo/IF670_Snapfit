@@ -34,7 +34,7 @@ describe('RegisterScreen', () => {
 
     expect(createAccount).not.toHaveBeenCalled();
     expect(
-      renderer.root.findByProps({ children: 'Konfirmasi kata sandi tidak cocok.' }),
+      renderer.root.findByProps({ children: 'Passwords do not match.' }),
     ).toBeTruthy();
   });
 

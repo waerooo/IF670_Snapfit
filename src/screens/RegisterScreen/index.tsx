@@ -26,19 +26,19 @@ function getRegistrationErrorMessage(error: unknown): string {
 
   switch (code) {
     case 'auth/invalid-email':
-      return 'Format email tidak valid.';
+      return 'Invalid email format.';
     case 'auth/email-already-in-use':
-      return 'Email sudah terdaftar. Silakan masuk.';
+      return 'Email is already registered. Please sign in.';
     case 'auth/weak-password':
-      return 'Kata sandi terlalu lemah. Gunakan minimal 6 karakter.';
+      return 'Password is too weak. Use at least 6 characters.';
     case 'auth/operation-not-allowed':
-      return 'Pendaftaran email dan kata sandi belum diaktifkan di Firebase.';
+      return 'Email & password sign-up is not enabled in Firebase.';
     case 'auth/network-request-failed':
-      return 'Tidak dapat terhubung. Periksa koneksi internet.';
+      return 'Unable to connect. Please check your internet connection.';
     case 'auth/too-many-requests':
-      return 'Terlalu banyak percobaan. Coba lagi nanti.';
+      return 'Too many attempts. Please try again later.';
     default:
-      return 'Akun gagal dibuat. Silakan coba lagi.';
+      return 'Could not create account. Please try again.';
   }
 }
 
@@ -57,15 +57,15 @@ function RegisterScreen({ onPressLogin }: RegisterScreenProps) {
 
     const normalizedEmail = email.trim();
     if (!normalizedEmail || !password || !confirmPassword) {
-      setErrorMessage('Lengkapi email dan kedua kolom kata sandi.');
+      setErrorMessage('Please enter your email and both password fields.');
       return;
     }
     if (password.length < 6) {
-      setErrorMessage('Kata sandi harus terdiri dari minimal 6 karakter.');
+      setErrorMessage('Password must be at least 6 characters.');
       return;
     }
     if (password !== confirmPassword) {
-      setErrorMessage('Konfirmasi kata sandi tidak cocok.');
+      setErrorMessage('Passwords do not match.');
       return;
     }
 
@@ -93,12 +93,12 @@ function RegisterScreen({ onPressLogin }: RegisterScreenProps) {
               <Text style={styles.logoText}>S</Text>
             </View>
             <Text style={styles.title}>{SNAP_FIT_APP_NAME}</Text>
-            <Text style={styles.subtitle}>Mulai perjalanan aktifmu</Text>
+            <Text style={styles.subtitle}>Start your active journey</Text>
           </View>
 
           <View style={styles.form}>
-            <Text style={styles.heading}>Buat akun</Text>
-            <Text style={styles.helper}>Daftar untuk menyimpan progres game kamu.</Text>
+            <Text style={styles.heading}>Create Account</Text>
+            <Text style={styles.helper}>Sign up to save your game progress.</Text>
 
             <Text style={styles.label}>Email</Text>
             <TextInput
@@ -111,7 +111,7 @@ function RegisterScreen({ onPressLogin }: RegisterScreenProps) {
                 setEmail(value);
                 setErrorMessage('');
               }}
-              placeholder="nama@email.com"
+              placeholder="name@email.com"
               placeholderTextColor="#77778A"
               returnKeyType="next"
               style={styles.input}
@@ -120,17 +120,17 @@ function RegisterScreen({ onPressLogin }: RegisterScreenProps) {
               value={email}
             />
 
-            <Text style={styles.label}>Kata sandi</Text>
+            <Text style={styles.label}>Password</Text>
             <View style={styles.passwordField}>
               <TextInput
-                accessibilityLabel="Kata sandi"
+                accessibilityLabel="Password"
                 autoCapitalize="none"
                 autoComplete="new-password"
                 onChangeText={value => {
                   setPassword(value);
                   setErrorMessage('');
                 }}
-                placeholder="Minimal 6 karakter"
+                placeholder="At least 6 characters"
                 placeholderTextColor="#77778A"
                 returnKeyType="next"
                 secureTextEntry={!isPasswordVisible}
@@ -142,19 +142,19 @@ function RegisterScreen({ onPressLogin }: RegisterScreenProps) {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={
-                  isPasswordVisible ? 'Sembunyikan kata sandi' : 'Lihat kata sandi'
+                  isPasswordVisible ? 'Hide password' : 'Show password'
                 }
                 onPress={() => setIsPasswordVisible(visible => !visible)}
                 style={styles.visibilityButton}>
                 <Text style={styles.visibilityText}>
-                  {isPasswordVisible ? 'Sembunyikan' : 'Lihat'}
+                  {isPasswordVisible ? 'Hide' : 'Show'}
                 </Text>
               </Pressable>
             </View>
 
-            <Text style={styles.label}>Konfirmasi kata sandi</Text>
+            <Text style={styles.label}>Confirm Password</Text>
             <TextInput
-              accessibilityLabel="Konfirmasi kata sandi"
+              accessibilityLabel="Confirm Password"
               autoCapitalize="none"
               autoComplete="new-password"
               onChangeText={value => {
@@ -162,7 +162,7 @@ function RegisterScreen({ onPressLogin }: RegisterScreenProps) {
                 setErrorMessage('');
               }}
               onSubmitEditing={handleRegister}
-              placeholder="Ulangi kata sandi"
+              placeholder="Re-enter password"
               placeholderTextColor="#77778A"
               returnKeyType="go"
               secureTextEntry={!isPasswordVisible}
@@ -191,7 +191,7 @@ function RegisterScreen({ onPressLogin }: RegisterScreenProps) {
               {isSubmitting ? (
                 <ActivityIndicator color={COLORS.text} />
               ) : (
-                <Text style={styles.submitButtonText}>Buat akun</Text>
+                <Text style={styles.submitButtonText}>Create Account</Text>
               )}
             </Pressable>
 
@@ -202,7 +202,7 @@ function RegisterScreen({ onPressLogin }: RegisterScreenProps) {
               style={styles.loginLink}
               testID="register-login">
               <Text style={styles.loginText}>
-                Sudah punya akun? <Text style={styles.loginTextEmphasis}>Masuk</Text>
+                Already have an account? <Text style={styles.loginTextEmphasis}>Sign In</Text>
               </Text>
             </Pressable>
           </View>

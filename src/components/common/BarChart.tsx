@@ -31,7 +31,7 @@ const BarChart: React.FC<BarChartProps> = ({
   height = 120,
   barColor = PALETTE.primary,
   valueSuffix = '',
-  emptyText = 'Belum ada data.',
+  emptyText = 'No data yet.',
   testID,
 }) => {
   if (data.length === 0) {
@@ -46,7 +46,7 @@ const BarChart: React.FC<BarChartProps> = ({
   return (
     <View
       accessible
-      accessibilityLabel={`Grafik batang. ${summary}`}
+      accessibilityLabel={`Bar chart. ${summary}`}
       style={styles.row}
       testID={testID}>
       {data.map((item, index) => {

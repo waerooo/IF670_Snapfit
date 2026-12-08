@@ -91,10 +91,10 @@ function HomeScreen({
         </View>
 
         <View style={styles.greetingRow}>
-          <Text style={styles.greeting}>Halo, {displayName}!</Text>
+          <Text style={styles.greeting}>Hello, {displayName}!</Text>
           <StreakBadge count={streakCount} />
         </View>
-        <Text style={styles.subtitle}>Siap bergerak hari ini?</Text>
+        <Text style={styles.subtitle}>Ready to move today?</Text>
 
         <Pressable
           accessibilityRole="button"
@@ -102,12 +102,12 @@ function HomeScreen({
           style={({ pressed }) => [styles.gameCard, pressed && styles.pressed]}
           testID="menu-play">
           <Text style={styles.gameEmoji}>💪</Text>
-          <Text style={styles.gameTitle}>Mulai Gameplay</Text>
+          <Text style={styles.gameTitle}>Start Gameplay</Text>
           <Text style={styles.gameDescription}>
-            Ikuti tantangan pose dan kumpulkan skor.
+            Match the target poses and build your score.
           </Text>
           <View style={styles.playButton}>
-            <Text style={styles.playButtonText}>Mulai Bermain</Text>
+            <Text style={styles.playButtonText}>Play Now</Text>
           </View>
         </Pressable>
 
@@ -120,9 +120,9 @@ function HomeScreen({
             <Text style={styles.avatarText}>{avatarLetter}</Text>
           </View>
           <View style={styles.profileCopy}>
-            <Text style={styles.profileTitle}>Profil & Ringkasan</Text>
+            <Text style={styles.profileTitle}>Profile & Summary</Text>
             <Text style={styles.profileDescription}>
-              Lihat akun dan ringkasan statistik permainan kamu.
+              View your account details and game overview.
             </Text>
           </View>
           <Text style={styles.chevron}>›</Text>
@@ -142,9 +142,9 @@ function HomeScreen({
               <Text style={styles.avatarText}>📊</Text>
             </View>
             <View style={styles.profileCopy}>
-              <Text style={styles.profileTitle}>Statistik & Grafik</Text>
+              <Text style={styles.profileTitle}>Statistics & Charts</Text>
               <Text style={styles.profileDescription}>
-                Lihat grafik skor dan akurasi sesi terakhir.
+                View recent session scores and accuracy charts.
               </Text>
             </View>
             <Text style={styles.chevron}>›</Text>
@@ -165,9 +165,9 @@ function HomeScreen({
               <Text style={styles.avatarText}>🏆</Text>
             </View>
             <View style={styles.profileCopy}>
-              <Text style={styles.profileTitle}>Pencapaian & Badge</Text>
+              <Text style={styles.profileTitle}>Achievements & Badges</Text>
               <Text style={styles.profileDescription}>
-                Lihat koleksi lencana dan target pencapaian kamu.
+                Explore your unlocked badges and targets.
               </Text>
             </View>
             <Text style={styles.chevron}>›</Text>

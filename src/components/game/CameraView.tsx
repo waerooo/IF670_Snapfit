@@ -17,7 +17,7 @@ const CameraView: React.FC<CameraViewProps> = ({onCameraReady, style}) => {
     return (
       <View style={[styles.container, style]}>
         <ActivityIndicator size="large" color={COLORS.primary} />
-        <Text style={styles.text}>Memeriksa izin kamera...</Text>
+        <Text style={styles.text}>Checking camera permission...</Text>
       </View>
     );
   }
@@ -26,12 +26,12 @@ const CameraView: React.FC<CameraViewProps> = ({onCameraReady, style}) => {
     return (
       <View style={[styles.container, style]}>
         <Text style={styles.icon}>📷</Text>
-        <Text style={styles.text}>Izin kamera diperlukan</Text>
+        <Text style={styles.text}>Camera permission required</Text>
         <Text style={styles.subText}>
-          SnapFit perlu mengakses kamera untuk mendeteksi posemu
+          SnapFit needs camera access to detect your poses
         </Text>
         <TouchableOpacity style={styles.button} onPress={requestPermission}>
-          <Text style={styles.buttonText}>Izinkan Kamera</Text>
+          <Text style={styles.buttonText}>Allow Camera</Text>
         </TouchableOpacity>
       </View>
     );
@@ -40,7 +40,7 @@ const CameraView: React.FC<CameraViewProps> = ({onCameraReady, style}) => {
   if (!device) {
     return (
       <View style={[styles.container, style]}>
-        <Text style={styles.text}>Kamera tidak tersedia di perangkat ini</Text>
+        <Text style={styles.text}>Camera is unavailable on this device</Text>
       </View>
     );
   }

@@ -72,11 +72,11 @@ describe('StatisticsScreen', () => {
     const renderer = await renderScreen();
     const text = screenText(renderer);
 
-    expect(text).toContain('Statistik');
+    expect(text).toContain('Statistics');
     expect(text).toContain('"125"'); // total skor
     expect(text).toContain('"85%"'); // 84.6 dibulatkan
-    expect(text).toContain('Skor 2 sesi terakhir');
-    expect(text).toContain('Akurasi per sesi');
+    expect(text).toContain('Last 2 sessions score');
+    expect(text).toContain('Accuracy per session');
     expect(
       renderer.root.findByProps({testID: 'statistics-chart-score'}),
     ).toBeTruthy();
@@ -104,15 +104,15 @@ describe('StatisticsScreen', () => {
     loadStats.mockResolvedValue(null);
     loadSessions.mockResolvedValue([]);
     const text = screenText(await renderScreen());
-    expect(text).toContain('Belum ada permainan');
-    expect(text).not.toContain('Akurasi per sesi');
+    expect(text).toContain('No games played yet');
+    expect(text).not.toContain('Accuracy per session');
   });
 
   it('menampilkan pesan galat bila pemuatan gagal dan dapat coba lagi', async () => {
     loadStats.mockRejectedValueOnce(new Error('gagal'));
     loadSessions.mockResolvedValueOnce([]);
     const renderer = await renderScreen();
-    expect(screenText(renderer)).toContain('tidak dapat dimuat');
+    expect(screenText(renderer)).toContain('Could not load statistics');
 
     loadStats.mockResolvedValueOnce(null);
     loadSessions.mockResolvedValueOnce([]);

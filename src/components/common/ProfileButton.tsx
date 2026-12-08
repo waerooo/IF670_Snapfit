@@ -30,7 +30,7 @@ export function getInitials(name: string): string {
 const ProfileButton: React.FC<ProfileButtonProps> = ({name, onPress}) => (
   <Pressable
     accessibilityRole="button"
-    accessibilityLabel="Profil"
+    accessibilityLabel="Profile"
     hitSlop={4}
     onPress={onPress}
     style={({pressed}) => [styles.button, pressed && styles.pressed]}>

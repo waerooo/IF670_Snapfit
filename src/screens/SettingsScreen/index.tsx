@@ -58,7 +58,7 @@ const SettingsScreen: React.FC<RootScreenProps<'Settings'>> = ({
         <Text style={styles.title}>Settings</Text>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Tutup"
+          accessibilityLabel="Close"
           hitSlop={SPACING.sm}
           onPress={() => navigation.goBack()}
           style={styles.closeButton}>
@@ -103,7 +103,7 @@ const SettingsScreen: React.FC<RootScreenProps<'Settings'>> = ({
           />
         </View>
 
-        <Text style={styles.footer}>SnapFit v1.0 · Kelompok 8</Text>
+        <Text style={styles.footer}>SnapFit v1.0 · Group 8</Text>
       </ScrollView>
 
       {/* Dialog konfirmasi hapus data */}

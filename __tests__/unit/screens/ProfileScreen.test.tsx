@@ -47,7 +47,7 @@ describe('ProfileScreen', () => {
     ).toBe('85%');
     expect(
       renderer.root.findByProps({ testID: 'profile-stat-value-streak' }).props.children,
-    ).toBe('3 hari');
+    ).toBe('3 days');
   });
 
   it('offers retry when stats cannot be loaded', async () => {
@@ -62,7 +62,7 @@ describe('ProfileScreen', () => {
 
     expect(
       renderer.root.findByProps({
-        children: 'Statistik tidak dapat dimuat. Periksa koneksi lalu coba lagi.',
+        children: 'Could not load statistics. Check your connection and try again.',
       }),
     ).toBeTruthy();
 
