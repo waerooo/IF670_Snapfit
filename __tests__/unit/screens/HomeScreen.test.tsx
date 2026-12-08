@@ -1,6 +1,5 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
-import { Text } from 'react-native';
 import HomeScreen from '../../../src/screens/HomeScreen';
 import { fetchUserStats } from '../../../src/services/firebase/databaseService';
 
@@ -53,6 +52,19 @@ describe('HomeScreen', () => {
     act(() => renderer.root.findByProps({ testID: 'menu-statistics' }).props.onPress());
     act(() => renderer.root.findByProps({ testID: 'menu-achievements' }).props.onPress());
 
+    const header = renderer.root.findByProps({ testID: 'home-header' });
+    const exploreMenuOrder = renderer.root
+      .findAll(
+        element =>
+          element.props.testID === 'menu-achievements' ||
+          element.props.testID === 'menu-settings',
+      )
+      .map(element => element.props.testID);
+
+    expect(header.findByProps({ testID: 'menu-profile' })).toBeTruthy();
+    expect(exploreMenuOrder.indexOf('menu-settings')).toBeGreaterThan(
+      exploreMenuOrder.indexOf('menu-achievements'),
+    );
     expect(loadStats).toHaveBeenCalledWith('user-1');
     expect(
       renderer.root.findByProps({ accessibilityLabel: '4-day streak' }),

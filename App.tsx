@@ -16,7 +16,7 @@ import ProfileScreen from './src/screens/ProfileScreen';
 import RegisterScreen from './src/screens/RegisterScreen';
 import StatisticsScreen from './src/screens/StatisticsScreen';
 import { observeAuthState } from './src/services/firebase/authService';
-import { fetchUserDisplayName } from './src/services/firebase/databaseService';
+import { fetchUserProfile } from './src/services/firebase/databaseService';
 import SettingsScreenWIP from './src/screens/SettingScreenWIP';
 
 type SignedInScreen =
@@ -31,6 +31,7 @@ interface ActiveUser {
   uid: string;
   email: string;
   displayName: string;
+  profilePictureUrl: string | null;
 }
 
 function App() {
@@ -39,7 +40,9 @@ function App() {
   const [showRegistration, setShowRegistration] = React.useState(false);
   const [signedInScreen, setSignedInScreen] = React.useState<SignedInScreen>('menu');
   const authChangeId = React.useRef(0);
-  const registeredDisplayNames = React.useRef(new Map<string, string>());
+  const registeredProfiles = React.useRef(
+    new Map<string, { displayName: string; profilePictureUrl: string | null }>(),
+  );
 
   React.useEffect(() => {
     let isMounted = true;
@@ -50,36 +53,47 @@ function App() {
         const fallbackDisplayName = email.split('@')[0] || 'SnapFit';
         setIsLoading(true);
 
-        fetchUserDisplayName(authenticatedUser.uid)
-          .then(profileDisplayName => {
+        fetchUserProfile(authenticatedUser.uid)
+          .then(profile => {
             if (!isMounted || currentAuthChangeId !== authChangeId.current) {
               return;
             }
+            const registeredProfile = registeredProfiles.current.get(
+              authenticatedUser.uid,
+            );
             setUser({
               uid: authenticatedUser.uid,
               email,
               displayName:
-                registeredDisplayNames.current.get(authenticatedUser.uid) ??
-                profileDisplayName ??
+                registeredProfile?.displayName ??
+                profile?.displayName ??
                 fallbackDisplayName,
+              profilePictureUrl:
+                registeredProfile?.profilePictureUrl ??
+                profile?.profilePictureUrl ??
+                null,
             });
             setIsLoading(false);
           })
           .catch(error => {
-            console.warn('[App] Failed to load user display name:', error);
+            console.warn('[App] Failed to load user profile:', error);
             if (!isMounted || currentAuthChangeId !== authChangeId.current) {
               return;
             }
+            const registeredProfile = registeredProfiles.current.get(
+              authenticatedUser.uid,
+            );
             setUser({
               uid: authenticatedUser.uid,
               email,
               displayName:
-                registeredDisplayNames.current.get(authenticatedUser.uid) ??
-                fallbackDisplayName,
+                registeredProfile?.displayName ?? fallbackDisplayName,
+              profilePictureUrl: registeredProfile?.profilePictureUrl ?? null,
             });
             setIsLoading(false);
           });
       } else {
+        registeredProfiles.current.clear();
         setUser(current => (current?.uid === 'guest-player' ? current : null));
         setSignedInScreen('menu');
         setShowRegistration(false);
@@ -117,6 +131,7 @@ function App() {
       uid: 'guest-player',
       email: 'guest@snapfit.local',
       displayName: 'Guest',
+      profilePictureUrl: null,
     });
     setSignedInScreen('menu');
   };
@@ -126,19 +141,37 @@ function App() {
     email: string,
     displayName: string,
   ) => {
-    registeredDisplayNames.current.set(uid, displayName);
-    setUser({ uid, email, displayName });
+    const profilePictureUrl = null;
+    registeredProfiles.current.set(uid, { displayName, profilePictureUrl });
+    setUser({ uid, email, displayName, profilePictureUrl });
     setSignedInScreen('menu');
     setShowRegistration(false);
     setIsLoading(false);
   };
 
+  const handleProfileUpdated = (
+    displayName: string,
+    profilePictureUrl: string | null,
+  ) => {
+    if (!user || user.uid === 'guest-player') {
+      return;
+    }
+
+    const updatedProfile = { displayName, profilePictureUrl };
+    registeredProfiles.current.set(user.uid, updatedProfile);
+    setUser(current =>
+      current?.uid === user.uid ? { ...current, ...updatedProfile } : current,
+    );
+  };
+
   const handleSignOut = () => {
+    registeredProfiles.current.clear();
     setUser(null);
     setSignedInScreen('menu');
   };
 
   const handleAccountDelete = () => {
+    registeredProfiles.current.clear();
     setUser(null);
     setSignedInScreen('menu');
   }
@@ -155,8 +188,10 @@ function App() {
           userId={user.uid}
           email={user.email}
           displayName={user.displayName}
+          profilePictureUrl={user.profilePictureUrl}
+          isGuest={user.uid === 'guest-player'}
           onBack={() => setSignedInScreen('menu')}
-          onSignOut={handleSignOut}
+          onProfileUpdated={handleProfileUpdated}
         />
       ) : user && signedInScreen === 'game' ? (
         <GameScreen

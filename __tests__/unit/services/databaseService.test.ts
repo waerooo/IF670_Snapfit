@@ -8,8 +8,10 @@ import {
   fetchAchievements,
   fetchRecentSessions,
   fetchUserDisplayName,
+  fetchUserProfile,
   saveGameSession,
   saveUserDisplayName,
+  saveUserProfile,
   toLocalDateKey,
 } from '../../../src/services/firebase/databaseService';
 
@@ -56,6 +58,37 @@ describe('user display name profile', () => {
       id: 'user-1',
       rest: [],
     });
+  });
+
+  it('fetches the display name and profile picture URL together', async () => {
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => ({
+        displayName: 'Snap Player',
+        profilePictureUrl: 'https://storage.example/profile.png',
+      }),
+    });
+
+    await expect(fetchUserProfile('user-1')).resolves.toEqual({
+      displayName: 'Snap Player',
+      profilePictureUrl: 'https://storage.example/profile.png',
+    });
+  });
+
+  it('saves profile fields without replacing existing stats', async () => {
+    await saveUserProfile('user-1', {
+      displayName: 'Snap Player',
+      profilePictureUrl: 'https://storage.example/profile.png',
+    });
+
+    expect(mockSetDoc).toHaveBeenCalledWith(
+      { col: 'users', id: 'user-1', rest: [] },
+      {
+        displayName: 'Snap Player',
+        profilePictureUrl: 'https://storage.example/profile.png',
+      },
+      { merge: true },
+    );
   });
 });
 

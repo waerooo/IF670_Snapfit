@@ -1,32 +1,36 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
+import { launchImageLibrary } from 'react-native-image-picker';
 import ProfileScreen from '../../../src/screens/ProfileScreen';
-import { fetchUserStats } from '../../../src/services/firebase/databaseService';
+import { saveUserProfile } from '../../../src/services/firebase/databaseService';
+import { uploadProfilePicture } from '../../../src/services/firebase/storageService';
+
+jest.mock('react-native-image-picker', () => ({
+  launchImageLibrary: jest.fn(),
+}));
 
 jest.mock('../../../src/services/firebase/databaseService', () => ({
-  fetchUserStats: jest.fn(),
+  saveUserProfile: jest.fn(),
 }));
 
-jest.mock('../../../src/services/firebase/authService', () => ({
-  signOut: jest.fn(),
+jest.mock('../../../src/services/firebase/storageService', () => ({
+  uploadProfilePicture: jest.fn(),
 }));
 
-const loadStats = jest.mocked(fetchUserStats);
+const pickImage = jest.mocked(launchImageLibrary);
+const saveProfile = jest.mocked(saveUserProfile);
+const uploadPicture = jest.mocked(uploadProfilePicture);
 
 describe('ProfileScreen', () => {
   beforeEach(() => {
-    loadStats.mockReset();
+    pickImage.mockReset();
+    saveProfile.mockReset();
+    uploadPicture.mockReset();
   });
 
-  it('shows the signed-in user stats', async () => {
-    loadStats.mockResolvedValue({
-      totalGames: 4,
-      totalScore: 125,
-      totalPoses: 17,
-      bestScore: 60,
-      averageAccuracy: 85,
-      currentStreak: 3,
-    });
+  it('saves the edited display name and removes statistics and logout controls', async () => {
+    saveProfile.mockResolvedValue(undefined);
+    const onProfileUpdated = jest.fn();
     let renderer!: ReactTestRenderer.ReactTestRenderer;
 
     await act(async () => {
@@ -35,31 +39,41 @@ describe('ProfileScreen', () => {
           userId="user-1"
           email="player@example.com"
           displayName="Snap Player"
+          profilePictureUrl={null}
+          isGuest={false}
           onBack={jest.fn()}
+          onProfileUpdated={onProfileUpdated}
         />,
       );
     });
 
-    expect(loadStats).toHaveBeenCalledWith('user-1');
-    expect(
-      renderer.root.findByProps({ children: 'Snap Player' }),
-    ).toBeTruthy();
-    expect(
-      renderer.root.findByProps({ testID: 'profile-stat-value-games' }).props.children,
-    ).toBe('4');
-    expect(
-      renderer.root.findByProps({ testID: 'profile-stat-value-score' }).props.children,
-    ).toBe('125');
-    expect(
-      renderer.root.findByProps({ testID: 'profile-stat-value-accuracy' }).props.children,
-    ).toBe('85%');
-    expect(
-      renderer.root.findByProps({ testID: 'profile-stat-value-streak' }).props.children,
-    ).toBe('3 days');
+    await act(async () => {
+      renderer.root
+        .findByProps({ testID: 'profile-display-name' })
+        .props.onChangeText('New Player');
+    });
+    await act(async () => {
+      await renderer.root.findByProps({ testID: 'profile-save' }).props.onPress();
+    });
+
+    expect(saveProfile).toHaveBeenCalledWith('user-1', {
+      displayName: 'New Player',
+      profilePictureUrl: null,
+    });
+    expect(onProfileUpdated).toHaveBeenCalledWith('New Player', null);
+    expect(renderer.root.findAllByProps({ testID: 'profile-logout' })).toHaveLength(0);
+    expect(renderer.root.findAllByProps({ testID: 'profile-stat-games' })).toHaveLength(0);
   });
 
-  it('offers retry when stats cannot be loaded', async () => {
-    loadStats.mockRejectedValue(new Error('offline'));
+  it('selects a gallery image, uploads it, and saves its URL with the profile', async () => {
+    const localUri = 'file:///profile-picture.png';
+    const imageUrl = 'https://storage.example/profile-picture.png';
+    pickImage.mockResolvedValue({
+      assets: [{ uri: localUri, type: 'image/png' }],
+    });
+    uploadPicture.mockResolvedValue(imageUrl);
+    saveProfile.mockResolvedValue(undefined);
+    const onProfileUpdated = jest.fn();
     let renderer!: ReactTestRenderer.ReactTestRenderer;
 
     await act(async () => {
@@ -68,21 +82,31 @@ describe('ProfileScreen', () => {
           userId="user-1"
           email="player@example.com"
           displayName="Snap Player"
+          profilePictureUrl={null}
+          isGuest={false}
           onBack={jest.fn()}
+          onProfileUpdated={onProfileUpdated}
         />,
       );
     });
 
-    expect(
-      renderer.root.findByProps({
-        children: 'Could not load statistics. Check your connection and try again.',
-      }),
-    ).toBeTruthy();
-
-    loadStats.mockResolvedValue(null);
     await act(async () => {
-      await renderer.root.findByProps({ testID: 'profile-retry' }).props.onPress();
+      await renderer.root
+        .findByProps({ testID: 'profile-change-picture' })
+        .props.onPress();
     });
-    expect(loadStats).toHaveBeenCalledTimes(2);
+    await act(async () => {
+      await renderer.root.findByProps({ testID: 'profile-save' }).props.onPress();
+    });
+
+    expect(pickImage).toHaveBeenCalledWith(
+      expect.objectContaining({ mediaType: 'photo', selectionLimit: 1 }),
+    );
+    expect(uploadPicture).toHaveBeenCalledWith('user-1', localUri, 'image/png');
+    expect(saveProfile).toHaveBeenCalledWith('user-1', {
+      displayName: 'Snap Player',
+      profilePictureUrl: imageUrl,
+    });
+    expect(onProfileUpdated).toHaveBeenCalledWith('Snap Player', imageUrl);
   });
 });

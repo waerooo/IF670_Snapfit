@@ -1,245 +1,367 @@
-import React, { useEffect, useState } from 'react';
+import React, { useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
+  TextInput,
   View,
 } from 'react-native';
+import { launchImageLibrary } from 'react-native-image-picker';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import StreakBadge from '../../components/home/StreakBadge';
-import { COLORS } from '../../constants';
-import { signOut } from '../../services/firebase/authService';
-import { fetchUserStats } from '../../services/firebase/databaseService';
-import type { UserStats } from '../../types';
+import GlowBackground from '../../components/common/GlowBackground';
+import {
+  PALETTE,
+  RADIUS,
+  SIZES,
+  SPACING,
+  TYPOGRAPHY,
+} from '../../constants';
+import { saveUserProfile } from '../../services/firebase/databaseService';
+import { uploadProfilePicture } from '../../services/firebase/storageService';
 
 interface ProfileScreenProps {
   userId: string;
   email: string;
   displayName: string;
+  profilePictureUrl: string | null;
+  isGuest: boolean;
   onBack: () => void;
-  onSignOut?: () => void;
+  onProfileUpdated: (
+    displayName: string,
+    profilePictureUrl: string | null,
+  ) => void;
 }
 
-const EMPTY_STATS: UserStats = {
-  totalGames: 0,
-  totalScore: 0,
-  totalPoses: 0,
-  bestScore: 0,
-  averageAccuracy: 0,
-};
+interface SelectedPhoto {
+  uri: string;
+  contentType?: string;
+}
 
 function ProfileScreen({
   userId,
   email,
   displayName,
+  profilePictureUrl,
+  isGuest,
   onBack,
-  onSignOut,
+  onProfileUpdated,
 }: ProfileScreenProps) {
-  const [stats, setStats] = useState<UserStats | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [hasError, setHasError] = useState(false);
-  const [reloadCount, setReloadCount] = useState(0);
-  const [isLoggingOut, setIsLoggingOut] = useState(false);
+  const [name, setName] = useState(displayName);
+  const [photoUrl, setPhotoUrl] = useState(profilePictureUrl);
+  const [selectedPhoto, setSelectedPhoto] = useState<SelectedPhoto | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMessage, setErrorMessage] = useState('');
+  const [successMessage, setSuccessMessage] = useState('');
 
-  const handleLogout = async () => {
-    setIsLoggingOut(true);
+  const normalizedName = name.trim();
+  const hasChanges =
+    normalizedName !== displayName.trim() || selectedPhoto !== null;
+  const photoUri = selectedPhoto?.uri ?? photoUrl;
+  const avatarInitial = normalizedName.charAt(0).toUpperCase() || '?';
+
+  const handleSelectPhoto = async () => {
+    if (isGuest || isSaving) {
+      return;
+    }
+
+    setErrorMessage('');
+    setSuccessMessage('');
     try {
-      await signOut();
-    } catch (e) {
-      console.warn('[ProfileScreen] SignOut error (proceeding to reset local state):', e);
-    } finally {
-      setIsLoggingOut(false);
-      if (onSignOut) {
-        onSignOut();
-      } else {
-        onBack();
+      const result = await launchImageLibrary({
+        mediaType: 'photo',
+        selectionLimit: 1,
+        maxWidth: 512,
+        maxHeight: 512,
+        quality: 0.8,
+      });
+
+      if (result.didCancel) {
+        return;
       }
+      if (result.errorCode) {
+        throw new Error(result.errorMessage || result.errorCode);
+      }
+
+      const asset = result.assets?.[0];
+      if (!asset?.uri) {
+        throw new Error('The selected photo did not provide a local URI.');
+      }
+
+      setSelectedPhoto({ uri: asset.uri, contentType: asset.type });
+    } catch (error) {
+      console.warn('[ProfileScreen] Failed to select profile picture:', error);
+      setErrorMessage('Could not open the photo library. Please try again.');
     }
   };
 
-  useEffect(() => {
-    let isCurrent = true;
-    setIsLoading(true);
-    setHasError(false);
+  const handleSave = async () => {
+    if (isGuest || isSaving || !normalizedName || !hasChanges) {
+      return;
+    }
 
-    fetchUserStats(userId)
-      .then(result => {
-        if (isCurrent) {
-          setStats(result ?? EMPTY_STATS);
-        }
-      })
-      .catch(() => {
-        if (isCurrent) {
-          setHasError(true);
-        }
-      })
-      .finally(() => {
-        if (isCurrent) {
-          setIsLoading(false);
-        }
+    setErrorMessage('');
+    setSuccessMessage('');
+    setIsSaving(true);
+    try {
+      const updatedPhotoUrl = selectedPhoto
+        ? await uploadProfilePicture(
+            userId,
+            selectedPhoto.uri,
+            selectedPhoto.contentType,
+          )
+        : photoUrl;
+
+      await saveUserProfile(userId, {
+        displayName: normalizedName,
+        profilePictureUrl: updatedPhotoUrl,
       });
 
-    return () => {
-      isCurrent = false;
-    };
-  }, [reloadCount, userId]);
-
-  const displayedStats = stats ?? EMPTY_STATS;
-  const statItems = [
-    { key: 'games', label: 'Games', value: String(displayedStats.totalGames) },
-    { key: 'score', label: 'Total Score', value: String(displayedStats.totalScore) },
-    { key: 'best', label: 'Best Score', value: String(displayedStats.bestScore) },
-    { key: 'poses', label: 'Poses Completed', value: String(displayedStats.totalPoses) },
-    { key: 'accuracy', label: 'Avg Accuracy', value: `${displayedStats.averageAccuracy}%` },
-    { key: 'streak', label: 'Daily Streak', value: `${displayedStats.currentStreak ?? 0} days` },
-  ];
+      setName(normalizedName);
+      setPhotoUrl(updatedPhotoUrl);
+      setSelectedPhoto(null);
+      onProfileUpdated(normalizedName, updatedPhotoUrl);
+      setSuccessMessage('Profile updated.');
+    } catch (error) {
+      console.warn('[ProfileScreen] Failed to save profile:', error);
+      setErrorMessage('Could not save your profile. Please try again.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <Pressable
-          accessibilityRole="button"
-          onPress={onBack}
-          style={styles.backButton}
-          testID="profile-back">
-          <Text style={styles.backText}>‹  Menu</Text>
-        </Pressable>
-
-        <View style={styles.profileHeader}>
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>
-              {(email.trim().charAt(0) || '?').toUpperCase()}
-            </Text>
-          </View>
-          <Text style={styles.title}>{displayName}</Text>
-          <Text style={styles.email}>{email || 'Email not available'}</Text>
-          <View style={styles.streakWrapper}>
-            <StreakBadge count={displayedStats.currentStreak ?? 0} />
-          </View>
+      <GlowBackground />
+      <StatusBar barStyle="dark-content" />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+        showsVerticalScrollIndicator={false}>
+        <View style={styles.header}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            hitSlop={SPACING.md}
+            onPress={onBack}
+            style={styles.backButton}
+            testID="profile-back">
+            <Text style={styles.back}>‹</Text>
+          </Pressable>
+          <Text numberOfLines={1} style={styles.title}>
+            {displayName}
+          </Text>
         </View>
 
-        <Text style={styles.sectionTitle}>Game Statistics</Text>
-        {isLoading ? (
-          <View style={styles.statusContainer}>
-            <ActivityIndicator size="large" color={COLORS.primary} />
-            <Text style={styles.statusText}>Loading statistics...</Text>
+        <Text style={styles.sectionTitle}>Personal details</Text>
+        <View style={styles.profileCard}>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Change profile picture"
+            disabled={isGuest || isSaving}
+            onPress={handleSelectPhoto}
+            style={({ pressed }) => [
+              styles.avatarButton,
+              pressed && !isGuest && styles.pressed,
+              (isGuest || isSaving) && styles.disabled,
+            ]}
+            testID="profile-change-picture">
+            {photoUri ? (
+              <Image
+                accessibilityLabel="Profile picture"
+                source={{ uri: photoUri }}
+                style={styles.avatarImage}
+              />
+            ) : (
+              <View style={styles.avatarFallback}>
+                <Text style={styles.avatarInitial}>{avatarInitial}</Text>
+              </View>
+            )}
+            {!isGuest ? (
+              <View style={styles.changePhotoBadge}>
+                <Text style={styles.changePhotoText}>Edit</Text>
+              </View>
+            ) : null}
+          </Pressable>
+
+          <Text style={styles.email}>{email || 'Email not available'}</Text>
+
+          <View style={styles.formField}>
+            <Text style={styles.label}>Display name</Text>
+            <TextInput
+              accessibilityLabel="Display name"
+              autoCapitalize="words"
+              autoCorrect={false}
+              editable={!isGuest && !isSaving}
+              onChangeText={value => {
+                setName(value);
+                setErrorMessage('');
+                setSuccessMessage('');
+              }}
+              placeholder="Enter your display name"
+              placeholderTextColor={PALETTE.inkMuted}
+              style={styles.input}
+              testID="profile-display-name"
+              value={name}
+            />
           </View>
-        ) : hasError ? (
-          <View style={styles.statusContainer}>
-            <Text style={styles.statusText}>
-              Could not load statistics. Check your connection and try again.
+
+          {isGuest ? (
+            <Text style={styles.guestNotice}>
+              Sign in to save profile changes and a profile picture.
             </Text>
+          ) : null}
+
+          {errorMessage ? (
+            <Text accessibilityLiveRegion="polite" style={styles.error}>
+              {errorMessage}
+            </Text>
+          ) : null}
+          {successMessage ? (
+            <Text accessibilityLiveRegion="polite" style={styles.success}>
+              {successMessage}
+            </Text>
+          ) : null}
+
+          {!isGuest ? (
             <Pressable
               accessibilityRole="button"
-              onPress={() => setReloadCount(count => count + 1)}
-              style={styles.retryButton}
-              testID="profile-retry">
-              <Text style={styles.retryText}>Try Again</Text>
+              disabled={
+                isSaving || !normalizedName || !hasChanges
+              }
+              onPress={handleSave}
+              style={({ pressed }) => [
+                styles.saveButton,
+                pressed && !isSaving && styles.pressed,
+                (isSaving || !normalizedName || !hasChanges) &&
+                  styles.saveButtonDisabled,
+              ]}
+              testID="profile-save">
+              {isSaving ? (
+                <ActivityIndicator color={PALETTE.white} />
+              ) : (
+                <Text style={styles.saveButtonText}>Save changes</Text>
+              )}
             </Pressable>
-          </View>
-        ) : (
-          <View style={styles.statsGrid}>
-            {statItems.map(item => (
-              <View key={item.key} style={styles.statCard} testID={`profile-stat-${item.key}`}>
-                <Text
-                  style={styles.statValue}
-                  testID={`profile-stat-value-${item.key}`}>
-                  {item.value}
-                </Text>
-                <Text style={styles.statLabel}>{item.label}</Text>
-              </View>
-            ))}
-          </View>
-        )}
-
-        <Pressable
-          accessibilityRole="button"
-          onPress={handleLogout}
-          disabled={isLoggingOut}
-          style={({ pressed }) => [styles.logoutButton, pressed && styles.logoutButtonPressed]}
-          testID="profile-logout">
-          {isLoggingOut ? (
-            <ActivityIndicator size="small" color="#FF5252" />
-          ) : (
-            <Text style={styles.logoutButtonText}>🚪 Sign Out</Text>
-          )}
-        </Pressable>
+          ) : null}
+        </View>
       </ScrollView>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: COLORS.background },
-  content: { flexGrow: 1, paddingHorizontal: 24, paddingTop: 18, paddingBottom: 32 },
-  backButton: { alignSelf: 'flex-start', paddingVertical: 8, paddingRight: 14 },
-  backText: { color: COLORS.primary, fontSize: 16, fontWeight: '600' },
-  profileHeader: { alignItems: 'center', marginTop: 18, marginBottom: 36 },
-  avatar: {
-    width: 76,
-    height: 76,
-    borderRadius: 38,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.primary,
-    marginBottom: 14,
+  safeArea: {
+    flex: 1,
+    backgroundColor: PALETTE.background,
+    paddingHorizontal: SPACING.screenMargin,
   },
-  avatarText: { color: COLORS.text, fontSize: 30, fontWeight: '800' },
-  title: { color: COLORS.text, fontSize: 26, fontWeight: '800' },
-  email: { color: COLORS.textSecondary, fontSize: 14, marginTop: 6 },
-  streakWrapper: { marginTop: 12 },
-  sectionTitle: { color: COLORS.text, fontSize: 18, fontWeight: '700', marginBottom: 14 },
-  statusContainer: {
-    minHeight: 180,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.surface,
-    borderRadius: 20,
-    padding: 24,
-    gap: 12,
-  },
-  statusText: { color: COLORS.textSecondary, fontSize: 14, textAlign: 'center' },
-  retryButton: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 12,
-    paddingHorizontal: 22,
-    paddingVertical: 12,
-    marginTop: 4,
-  },
-  retryText: { color: COLORS.text, fontSize: 14, fontWeight: '700' },
-  statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
-  statCard: {
+  content: {
     flexGrow: 1,
-    flexBasis: '45%',
-    minHeight: 112,
-    justifyContent: 'center',
-    backgroundColor: COLORS.surface,
-    borderRadius: 18,
-    padding: 16,
+    gap: SPACING.md,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.xl,
   },
-  statValue: { color: COLORS.text, fontSize: 26, fontWeight: '800' },
-  statLabel: { color: COLORS.textSecondary, fontSize: 13, marginTop: 8 },
-  logoutButton: {
-    marginTop: 32,
-    borderWidth: 1.5,
-    borderColor: '#FF5252',
-    borderRadius: 16,
-    paddingVertical: 14,
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+    paddingBottom: SPACING.sm,
+  },
+  backButton: { minWidth: SIZES.minTouchTarget },
+  back: { fontSize: 36, lineHeight: 36, color: PALETTE.onBackground },
+  title: {
+    ...TYPOGRAPHY.headlineLg,
+    color: PALETTE.onBackground,
+    flex: 1,
+  },
+  sectionTitle: {
+    ...TYPOGRAPHY.headlineMd,
+    color: PALETTE.onBackground,
+  },
+  profileCard: {
+    alignItems: 'center',
+    gap: SPACING.md,
+    backgroundColor: PALETTE.panel,
+    borderRadius: RADIUS.card,
+    padding: SPACING.lg,
+  },
+  avatarButton: {
+    width: 120,
+    height: 120,
+    borderRadius: RADIUS.pill,
+    position: 'relative',
+    overflow: 'hidden',
+    backgroundColor: PALETTE.panelLight,
+  },
+  avatarImage: {
+    width: '100%',
+    height: '100%',
+  },
+  avatarFallback: {
+    width: '100%',
+    height: '100%',
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'rgba(255, 82, 82, 0.08)',
   },
-  logoutButtonPressed: {
-    opacity: 0.7,
-    backgroundColor: 'rgba(255, 82, 82, 0.16)',
+  avatarInitial: {
+    ...TYPOGRAPHY.displayHero,
+    color: PALETTE.primary,
   },
-  logoutButtonText: {
-    color: '#FF5252',
-    fontSize: 16,
-    fontWeight: '700',
+  changePhotoBadge: {
+    position: 'absolute',
+    right: 0,
+    bottom: 0,
+    left: 0,
+    alignItems: 'center',
+    backgroundColor: PALETTE.primary,
+    paddingVertical: SPACING.xs,
   },
+  changePhotoText: { ...TYPOGRAPHY.caption, color: PALETTE.white },
+  email: { ...TYPOGRAPHY.bodyMd, color: PALETTE.inkMuted },
+  formField: { width: '100%', gap: SPACING.xs },
+  label: { ...TYPOGRAPHY.labelMd, color: PALETTE.ink },
+  input: {
+    minHeight: SIZES.inputHeight,
+    borderWidth: 1,
+    borderColor: PALETTE.secondaryShadow,
+    borderRadius: RADIUS.input,
+    backgroundColor: PALETTE.panelLight,
+    color: PALETTE.ink,
+    ...TYPOGRAPHY.bodyMd,
+    paddingHorizontal: SPACING.md,
+  },
+  guestNotice: {
+    ...TYPOGRAPHY.caption,
+    color: PALETTE.onBackgroundMuted,
+    textAlign: 'center',
+  },
+  error: {
+    ...TYPOGRAPHY.bodyMd,
+    color: PALETTE.danger,
+    textAlign: 'center',
+  },
+  success: {
+    ...TYPOGRAPHY.bodyMd,
+    color: PALETTE.success,
+    textAlign: 'center',
+  },
+  saveButton: {
+    minHeight: SIZES.buttonHeight,
+    width: '100%',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: PALETTE.primary,
+    borderRadius: RADIUS.button,
+    marginTop: SPACING.xs,
+  },
+  saveButtonDisabled: { opacity: 0.5 },
+  saveButtonText: { ...TYPOGRAPHY.labelLg, color: PALETTE.white },
+  pressed: { opacity: 0.8 },
+  disabled: { opacity: 0.75 },
 });
 
 export default ProfileScreen;

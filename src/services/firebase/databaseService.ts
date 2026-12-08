@@ -192,6 +192,53 @@ export async function fetchUserStats(userId: string): Promise<UserStats | null> 
   }
 }
 
+export interface UserProfileData {
+  displayName: string | null;
+  profilePictureUrl: string | null;
+}
+
+export interface UserProfileUpdate {
+  displayName: string;
+  profilePictureUrl: string | null;
+}
+
+/** Fetch the user's editable profile fields from Firestore. */
+export async function fetchUserProfile(
+  userId: string,
+): Promise<UserProfileData | null> {
+  if (!userId || userId === 'guest-player') {
+    return null;
+  }
+
+  try {
+    const userDoc = await getDoc(doc(db, USERS_COL, userId));
+    const exists =
+      typeof userDoc.exists === 'function'
+        ? userDoc.exists()
+        : Boolean(userDoc.exists);
+    if (!exists) {
+      return null;
+    }
+
+    const data = userDoc.data();
+    const displayName = data?.displayName;
+    const profilePictureUrl = data?.profilePictureUrl;
+    return {
+      displayName:
+        typeof displayName === 'string' && displayName.trim()
+          ? displayName.trim()
+          : null,
+      profilePictureUrl:
+        typeof profilePictureUrl === 'string' && profilePictureUrl.trim()
+          ? profilePictureUrl.trim()
+          : null,
+    };
+  } catch (err) {
+    console.error('[DB] fetchUserProfile error:', err);
+    throw err;
+  }
+}
+
 /** Save the user's display name in their Firestore profile document. */
 export async function saveUserDisplayName(
   userId: string,
@@ -217,26 +264,39 @@ export async function saveUserDisplayName(
 export async function fetchUserDisplayName(
   userId: string,
 ): Promise<string | null> {
+  const profile = await fetchUserProfile(userId);
+  return profile?.displayName ?? null;
+}
+
+/** Update the user's display name and profile picture URL in Firestore. */
+export async function saveUserProfile(
+  userId: string,
+  profile: UserProfileUpdate,
+): Promise<void> {
   if (!userId || userId === 'guest-player') {
-    return null;
+    throw new Error('Cannot save a profile for a guest user.');
+  }
+
+  const displayName = profile.displayName.trim();
+  if (!displayName) {
+    throw new Error('Display name cannot be empty.');
+  }
+
+  const profileData: { displayName: string; profilePictureUrl?: string } = {
+    displayName,
+  };
+  if (profile.profilePictureUrl) {
+    profileData.profilePictureUrl = profile.profilePictureUrl;
   }
 
   try {
-    const userDoc = await getDoc(doc(db, USERS_COL, userId));
-    const exists =
-      typeof userDoc.exists === 'function'
-        ? userDoc.exists()
-        : Boolean(userDoc.exists);
-    if (!exists) {
-      return null;
-    }
-
-    const displayName = userDoc.data()?.displayName;
-    return typeof displayName === 'string' && displayName.trim()
-      ? displayName.trim()
-      : null;
+    await setDoc(
+      doc(db, USERS_COL, userId),
+      profileData,
+      { merge: true },
+    );
   } catch (err) {
-    console.error('[DB] fetchUserDisplayName error:', err);
+    console.error('[DB] saveUserProfile error:', err);
     throw err;
   }
 }

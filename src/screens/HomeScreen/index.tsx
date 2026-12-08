@@ -5,10 +5,19 @@ import {
   StyleSheet,
   Text,
   View,
+  StatusBar,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import StreakBadge from '../../components/home/StreakBadge';
-import { COLORS, SNAP_FIT_APP_NAME } from '../../constants';
+import GlowBackground from '../../components/common/GlowBackground';
+import {
+  PALETTE,
+  RADIUS,
+  SIZES,
+  SNAP_FIT_APP_NAME,
+  SPACING,
+  TYPOGRAPHY,
+} from '../../constants';
 import { fetchUserStats } from '../../services/firebase/databaseService';
 
 interface HomeScreenProps {
@@ -63,86 +72,69 @@ function HomeScreen({
 
   return (
     <SafeAreaView style={styles.safeArea}>
-      <ScrollView contentContainerStyle={styles.content}>
-        <View style={styles.header}>
+      <GlowBackground />
+      <StatusBar barStyle="dark-content" />
+      <ScrollView
+        contentContainerStyle={styles.content}
+        showsVerticalScrollIndicator={false}>
+        <View style={styles.header} testID="home-header">
           <View style={styles.brandMark}>
             <Text style={styles.brandMarkText}>S</Text>
           </View>
           <Text style={styles.appName}>{SNAP_FIT_APP_NAME}</Text>
-          {onOpenSetting ? (
-            <View style={styles.settingsBox}>
-              <Pressable
-                accessibilityRole="button"
-                onPress={onOpenSetting}
-                style={({pressed}) => [
-                  styles.settingsButtonDefault,
-                  pressed && styles.settingsButtonPressed,
-                ]}
-                testID="menu-settings">
-                {({pressed}) => (
-                  <Text
-                    style={[
-                      styles.settingsDefault,
-                      pressed && styles.settingsPressed,
-                    ]}>
-                    Settings
-                  </Text>
-                )}
-              </Pressable>
-            </View>
-          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Profile"
+            onPress={onOpenProfile}
+            style={({ pressed }) => [
+              styles.profileButton,
+              pressed && styles.pressed,
+            ]}
+            testID="menu-profile">
+            <Text style={styles.profileButtonText}>{avatarLetter}</Text>
+          </Pressable>
         </View>
 
-        <View style={styles.greetingRow}>
-          <Text style={styles.greeting}>Hello, {displayName}!</Text>
+        <View style={styles.greetingCard}>
+          <View style={styles.greetingCopy}>
+            <Text style={styles.greetingEyebrow}>Welcome back</Text>
+            <Text style={styles.greeting}>Hello, {displayName}!</Text>
+            <Text style={styles.subtitle}>Ready to move today?</Text>
+          </View>
           <StreakBadge count={streakCount} />
         </View>
-        <Text style={styles.subtitle}>Ready to move today?</Text>
 
         <Pressable
           accessibilityRole="button"
           onPress={onStartGame}
           style={({ pressed }) => [styles.gameCard, pressed && styles.pressed]}
           testID="menu-play">
-          <Text style={styles.gameEmoji}>💪</Text>
+          <View style={styles.gameIcon}>
+            <Text style={styles.gameEmoji}>💪</Text>
+          </View>
           <Text style={styles.gameTitle}>Start Gameplay</Text>
           <Text style={styles.gameDescription}>
             Match the target poses and build your score.
           </Text>
           <View style={styles.playButton}>
             <Text style={styles.playButtonText}>Play Now</Text>
+            <Text style={styles.playButtonArrow}>→</Text>
           </View>
         </Pressable>
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={onOpenProfile}
-          style={({ pressed }) => [styles.profileCard, pressed && styles.pressed]}
-          testID="menu-profile">
-          <View style={styles.avatar}>
-            <Text style={styles.avatarText}>{avatarLetter}</Text>
-          </View>
-          <View style={styles.profileCopy}>
-            <Text style={styles.profileTitle}>Profile & Summary</Text>
-            <Text style={styles.profileDescription}>
-              View your account details and game overview.
-            </Text>
-          </View>
-          <Text style={styles.chevron}>›</Text>
-        </Pressable>
+        <Text style={styles.sectionTitle}>Explore</Text>
 
         {onOpenStatistics ? (
           <Pressable
             accessibilityRole="button"
             onPress={onOpenStatistics}
             style={({ pressed }) => [
-              styles.profileCard,
-              styles.secondaryMenuCard,
+              styles.menuCard,
               pressed && styles.pressed,
             ]}
             testID="menu-statistics">
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>📊</Text>
+            <View style={styles.menuIcon}>
+              <Text style={styles.menuEmoji}>📊</Text>
             </View>
             <View style={styles.profileCopy}>
               <Text style={styles.profileTitle}>Statistics & Charts</Text>
@@ -159,18 +151,39 @@ function HomeScreen({
             accessibilityRole="button"
             onPress={onOpenAchievements}
             style={({ pressed }) => [
-              styles.profileCard,
-              styles.secondaryMenuCard,
+              styles.menuCard,
               pressed && styles.pressed,
             ]}
             testID="menu-achievements">
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>🏆</Text>
+            <View style={styles.menuIcon}>
+              <Text style={styles.menuEmoji}>🏆</Text>
             </View>
             <View style={styles.profileCopy}>
               <Text style={styles.profileTitle}>Achievements & Badges</Text>
               <Text style={styles.profileDescription}>
                 Explore your unlocked badges and targets.
+              </Text>
+            </View>
+            <Text style={styles.chevron}>›</Text>
+          </Pressable>
+        ) : null}
+
+        {onOpenSetting ? (
+          <Pressable
+            accessibilityRole="button"
+            onPress={onOpenSetting}
+            style={({ pressed }) => [
+              styles.menuCard,
+              pressed && styles.pressed,
+            ]}
+            testID="menu-settings">
+            <View style={styles.menuIcon}>
+              <Text style={styles.menuEmoji}>⚙</Text>
+            </View>
+            <View style={styles.profileCopy}>
+              <Text style={styles.profileTitle}>Settings</Text>
+              <Text style={styles.profileDescription}>
+                Manage your account and app preferences.
               </Text>
             </View>
             <Text style={styles.chevron}>›</Text>
@@ -182,118 +195,132 @@ function HomeScreen({
 }
 
 const styles = StyleSheet.create({
-  safeArea: { flex: 1, backgroundColor: COLORS.background },
+  safeArea: {
+    flex: 1,
+    backgroundColor: PALETTE.background,
+    paddingHorizontal: SPACING.screenMargin,
+  },
   content: {
     flexGrow: 1,
-    paddingHorizontal: 24,
-    paddingTop: 20,
-    paddingBottom: 36,
+    gap: SPACING.md,
+    paddingTop: SPACING.md,
+    paddingBottom: SPACING.xl,
   },
-  header: { flexDirection: 'row', alignItems: 'center', marginBottom: 40 },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm,
+    paddingBottom: SPACING.sm,
+  },
   brandMark: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
+    width: 42,
+    height: 42,
+    borderRadius: RADIUS.input,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.primary,
-    marginRight: 10,
+    backgroundColor: PALETTE.primary,
   },
-  brandMarkText: { color: COLORS.text, fontSize: 22, fontWeight: '800' },
-  appName: { color: COLORS.text, fontSize: 20, fontWeight: '700' },
-  greetingRow: {
+  brandMarkText: { ...TYPOGRAPHY.headlineMd, color: PALETTE.white },
+  appName: { ...TYPOGRAPHY.headlineMd, color: PALETTE.onBackground, flex: 1 },
+  profileButton: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 1,
+    borderColor: PALETTE.secondaryShadow,
+    backgroundColor: PALETTE.panel,
+    borderRadius: RADIUS.pill,
+  },
+  profileButtonText: { ...TYPOGRAPHY.labelLg, color: PALETTE.ink },
+  greetingCard: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    gap: 12,
+    gap: SPACING.sm,
+    backgroundColor: PALETTE.panel,
+    borderRadius: RADIUS.card,
+    padding: SPACING.md,
   },
-  greeting: { color: COLORS.text, fontSize: 28, fontWeight: '800', flexShrink: 1 },
-  subtitle: { color: COLORS.textSecondary, fontSize: 16, marginTop: 6, marginBottom: 28 },
+  greetingCopy: { flex: 1, gap: SPACING.xs },
+  greetingEyebrow: {
+    ...TYPOGRAPHY.caption,
+    color: PALETTE.onBackgroundMuted,
+  },
+  greeting: {
+    ...TYPOGRAPHY.headlineMd,
+    color: PALETTE.onBackground,
+    flexShrink: 1,
+  },
+  subtitle: { ...TYPOGRAPHY.bodyMd, color: PALETTE.onBackgroundMuted },
   gameCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 24,
+    backgroundColor: PALETTE.panel,
+    borderRadius: RADIUS.card,
     borderWidth: 1,
-    borderColor: '#343449',
-    padding: 24,
-    marginBottom: 16,
+    borderColor: PALETTE.secondaryShadow,
+    padding: SPACING.md,
+    gap: SPACING.sm,
+    marginTop: SPACING.xs,
   },
-  gameEmoji: { fontSize: 36, marginBottom: 14 },
-  gameTitle: { color: COLORS.text, fontSize: 22, fontWeight: '700' },
+  gameIcon: {
+    width: 52,
+    height: 52,
+    borderRadius: RADIUS.input,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: PALETTE.panelLight,
+    marginBottom: SPACING.xs,
+  },
+  gameEmoji: { fontSize: 28 },
+  gameTitle: { ...TYPOGRAPHY.headlineMd, color: PALETTE.ink },
   gameDescription: {
-    color: COLORS.textSecondary,
-    fontSize: 14,
-    lineHeight: 21,
-    marginTop: 8,
+    ...TYPOGRAPHY.bodyMd,
+    color: PALETTE.inkMuted,
   },
   playButton: {
-    minHeight: 50,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.primary,
-    borderRadius: 14,
-    marginTop: 22,
-  },
-  playButtonText: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
-  profileCard: {
-    minHeight: 90,
+    minHeight: SIZES.buttonHeight,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: COLORS.surface,
-    borderRadius: 20,
-    padding: 16,
+    justifyContent: 'space-between',
+    backgroundColor: PALETTE.primary,
+    borderRadius: RADIUS.button,
+    marginTop: SPACING.xs,
+    paddingHorizontal: SPACING.md,
   },
-  avatar: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+  playButtonText: { ...TYPOGRAPHY.labelLg, color: PALETTE.white },
+  playButtonArrow: { color: PALETTE.white, fontSize: 22, fontWeight: '700' },
+  sectionTitle: {
+    ...TYPOGRAPHY.headlineMd,
+    color: PALETTE.onBackground,
+    marginTop: SPACING.xs,
+  },
+  menuCard: {
+    minHeight: 76,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.sm + 4,
+    backgroundColor: PALETTE.panel,
+    borderRadius: RADIUS.button,
+    padding: SPACING.md,
+  },
+  menuIcon: {
+    width: 44,
+    height: 44,
+    borderRadius: RADIUS.input,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: '#343449',
-    marginRight: 14,
+    backgroundColor: PALETTE.panelLight,
   },
-  avatarText: { color: COLORS.text, fontSize: 20, fontWeight: '700' },
+  menuEmoji: { fontSize: 21 },
   profileCopy: { flex: 1 },
-  profileTitle: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
+  profileTitle: { ...TYPOGRAPHY.titleSm, color: PALETTE.ink },
   profileDescription: {
-    color: COLORS.textSecondary,
-    fontSize: 12,
-    lineHeight: 17,
-    marginTop: 4,
+    ...TYPOGRAPHY.caption,
+    color: PALETTE.inkMuted,
+    marginTop: SPACING.xs,
   },
-  chevron: { color: COLORS.textSecondary, fontSize: 28, marginLeft: 8 },
-  secondaryMenuCard: { marginTop: 12 },
+  chevron: { color: PALETTE.inkMuted, fontSize: 28, marginLeft: SPACING.xs },
   pressed: { opacity: 0.82 },
-  settingsBox: {
-    flex: 1,
-    flexDirection: 'row',
-    justifyContent: 'flex-end'
-  },
-  settingsDefault: {
-    color: COLORS.text,
-    fontSize: 18,
-    fontWeight: '500',
-  },
-  settingsPressed: {
-    color: COLORS.primary,
-    fontSize: 18,
-    fontWeight: '700',
-  },
-  settingsButtonDefault: {
-    minHeight: 40,
-    padding: 10,
-    alignContent: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.primary,
-    borderRadius: 5
-  },
-  settingsButtonPressed: {
-    minHeight: 40,
-    padding: 10,
-    alignContent: 'center',
-    justifyContent: 'center',
-    backgroundColor: COLORS.text,
-    borderRadius: 5
-  },
 });
 
 export default HomeScreen;

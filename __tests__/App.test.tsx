@@ -11,6 +11,14 @@ jest.mock('react-native-safe-area-context', () =>
   require('react-native-safe-area-context/jest/mock').default,
 );
 
+jest.mock('react-native-image-picker', () => ({
+  launchImageLibrary: jest.fn(),
+}));
+
+jest.mock('../src/services/firebase/storageService', () => ({
+  uploadProfilePicture: jest.fn(),
+}));
+
 jest.mock('../src/screens/GameScreen', () => () => null);
 
 jest.mock('../src/services/firebase/authService', () => ({
@@ -28,6 +36,7 @@ jest.mock('../src/services/firebase/authService', () => ({
 jest.mock('../src/services/firebase/databaseService', () => ({
   fetchAchievements: jest.fn().mockResolvedValue([]),
   fetchRecentSessions: jest.fn().mockResolvedValue([]),
+  fetchUserProfile: jest.fn().mockResolvedValue(null),
   fetchUserStats: jest.fn().mockResolvedValue(null),
 }));
 
