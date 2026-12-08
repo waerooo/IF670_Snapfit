@@ -1,5 +1,6 @@
 import React from 'react';
 import ReactTestRenderer, { act } from 'react-test-renderer';
+import { Text } from 'react-native';
 import HomeScreen from '../../../src/screens/HomeScreen';
 import { fetchUserStats } from '../../../src/services/firebase/databaseService';
 
@@ -36,6 +37,7 @@ describe('HomeScreen', () => {
         <HomeScreen
           userId="user-1"
           email="player@example.com"
+          displayName="Snap Player"
           onOpenProfile={onOpenProfile}
           onStartGame={onStartGame}
           onOpenSetting={onOpenSetting}

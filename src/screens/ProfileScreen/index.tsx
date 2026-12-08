@@ -17,6 +17,7 @@ import type { UserStats } from '../../types';
 interface ProfileScreenProps {
   userId: string;
   email: string;
+  displayName: string;
   onBack: () => void;
   onSignOut?: () => void;
 }
@@ -29,7 +30,13 @@ const EMPTY_STATS: UserStats = {
   averageAccuracy: 0,
 };
 
-function ProfileScreen({ userId, email, onBack, onSignOut }: ProfileScreenProps) {
+function ProfileScreen({
+  userId,
+  email,
+  displayName,
+  onBack,
+  onSignOut,
+}: ProfileScreenProps) {
   const [stats, setStats] = useState<UserStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
@@ -106,7 +113,7 @@ function ProfileScreen({ userId, email, onBack, onSignOut }: ProfileScreenProps)
               {(email.trim().charAt(0) || '?').toUpperCase()}
             </Text>
           </View>
-          <Text style={styles.title}>Profile</Text>
+          <Text style={styles.title}>{displayName}</Text>
           <Text style={styles.email}>{email || 'Email not available'}</Text>
           <View style={styles.streakWrapper}>
             <StreakBadge count={displayedStats.currentStreak ?? 0} />

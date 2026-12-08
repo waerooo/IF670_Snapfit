@@ -14,6 +14,7 @@ import { fetchUserStats } from '../../services/firebase/databaseService';
 interface HomeScreenProps {
   userId?: string;
   email: string;
+  displayName?: string;
   onOpenProfile: () => void;
   onStartGame: () => void;
   onOpenSetting?: () => void;
@@ -24,13 +25,15 @@ interface HomeScreenProps {
 function HomeScreen({
   userId,
   email,
+  displayName: providedDisplayName,
   onOpenProfile,
   onStartGame,
   onOpenSetting,
   onOpenStatistics,
   onOpenAchievements,
 }: HomeScreenProps) {
-  const displayName = email.split('@')[0] || 'SnapFit';
+  const displayName =
+    providedDisplayName?.trim() || email.split('@')[0] || 'SnapFit';
   const avatarLetter = displayName.charAt(0).toUpperCase();
   const [streakCount, setStreakCount] = useState(0);
 

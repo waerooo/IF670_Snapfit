@@ -13,9 +13,17 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { COLORS, SNAP_FIT_APP_NAME } from '../../constants';
 import { createUserWithEmailAndPassword } from '../../services/firebase/authService';
+import { saveUserDisplayName } from '../../services/firebase/databaseService';
+
+const MAX_PASSWORD_LENGTH = 30;
 
 interface RegisterScreenProps {
   onPressLogin: () => void;
+  onRegistrationComplete?: (
+    userId: string,
+    email: string,
+    displayName: string,
+  ) => void;
 }
 
 function getRegistrationErrorMessage(error: unknown): string {
@@ -30,7 +38,7 @@ function getRegistrationErrorMessage(error: unknown): string {
     case 'auth/email-already-in-use':
       return 'Email is already registered. Please sign in.';
     case 'auth/weak-password':
-      return 'Password is too weak. Use at least 6 characters.';
+      return 'Kata sandi terlalu lemah. Gunakan minimal 12 karakter.';
     case 'auth/operation-not-allowed':
       return 'Email & password sign-up is not enabled in Firebase.';
     case 'auth/network-request-failed':
@@ -42,7 +50,20 @@ function getRegistrationErrorMessage(error: unknown): string {
   }
 }
 
-function RegisterScreen({ onPressLogin }: RegisterScreenProps) {
+function validatePassword(password: string): boolean {
+  return (
+    /[A-Z]/.test(password) &&
+    /[a-z]/.test(password) &&
+    /[0-9]/.test(password) &&
+    /[^A-Za-z0-9]/.test(password)
+  );
+}
+
+function RegisterScreen({
+  onPressLogin,
+  onRegistrationComplete,
+}: RegisterScreenProps) {
+  const [displayName, setDisplayName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -56,12 +77,30 @@ function RegisterScreen({ onPressLogin }: RegisterScreenProps) {
     }
 
     const normalizedEmail = email.trim();
+    const normalizedDisplayName = displayName.trim();
+    if (!normalizedDisplayName) {
+      setErrorMessage('Masukkan nama panggilan.');
+      return;
+    }
     if (!normalizedEmail || !password || !confirmPassword) {
       setErrorMessage('Please enter your email and both password fields.');
       return;
     }
-    if (password.length < 6) {
-      setErrorMessage('Password must be at least 6 characters.');
+    if (
+      password.length > MAX_PASSWORD_LENGTH ||
+      confirmPassword.length > MAX_PASSWORD_LENGTH
+    ) {
+      setErrorMessage('Password must not exceed 30 characters.');
+      return;
+    }
+    if (password.length < 12) {
+      setErrorMessage('Kata sandi harus terdiri dari minimal 12 karakter.');
+      return;
+    }
+    if (!validatePassword(password)) {
+      setErrorMessage(
+        'Kata sandi harus mengandung huruf besar, huruf kecil, angka, dan karakter spesial.',
+      );
       return;
     }
     if (password !== confirmPassword) {
@@ -72,7 +111,16 @@ function RegisterScreen({ onPressLogin }: RegisterScreenProps) {
     setErrorMessage('');
     setIsSubmitting(true);
     try {
-      await createUserWithEmailAndPassword(normalizedEmail, password);
+      const credential = await createUserWithEmailAndPassword(
+        normalizedEmail,
+        password,
+      );
+      await saveUserDisplayName(credential.user.uid, normalizedDisplayName);
+      onRegistrationComplete?.(
+        credential.user.uid,
+        normalizedEmail,
+        normalizedDisplayName,
+      );
     } catch (error) {
       setErrorMessage(getRegistrationErrorMessage(error));
     } finally {
@@ -99,6 +147,23 @@ function RegisterScreen({ onPressLogin }: RegisterScreenProps) {
           <View style={styles.form}>
             <Text style={styles.heading}>Create Account</Text>
             <Text style={styles.helper}>Sign up to save your game progress.</Text>
+
+            <Text style={styles.label}>Nama Panggilan</Text>
+            <TextInput
+              accessibilityLabel="Nama Panggilan"
+              autoCapitalize="words"
+              autoCorrect={false}
+              onChangeText={value => {
+                setDisplayName(value);
+                setErrorMessage('');
+              }}
+              placeholder="Nama yang ingin ditampilkan"
+              placeholderTextColor="#77778A"
+              returnKeyType="next"
+              style={styles.input}
+              testID="register-display-name"
+              value={displayName}
+            />
 
             <Text style={styles.label}>Email</Text>
             <TextInput
@@ -130,7 +195,8 @@ function RegisterScreen({ onPressLogin }: RegisterScreenProps) {
                   setPassword(value);
                   setErrorMessage('');
                 }}
-                placeholder="At least 6 characters"
+                maxLength={MAX_PASSWORD_LENGTH}
+                placeholder="12-30 karakter"
                 placeholderTextColor="#77778A"
                 returnKeyType="next"
                 secureTextEntry={!isPasswordVisible}
@@ -162,6 +228,7 @@ function RegisterScreen({ onPressLogin }: RegisterScreenProps) {
                 setErrorMessage('');
               }}
               onSubmitEditing={handleRegister}
+              maxLength={MAX_PASSWORD_LENGTH}
               placeholder="Re-enter password"
               placeholderTextColor="#77778A"
               returnKeyType="go"

@@ -31,11 +31,19 @@ describe('ProfileScreen', () => {
 
     await act(async () => {
       renderer = ReactTestRenderer.create(
-        <ProfileScreen userId="user-1" email="player@example.com" onBack={jest.fn()} />,
+        <ProfileScreen
+          userId="user-1"
+          email="player@example.com"
+          displayName="Snap Player"
+          onBack={jest.fn()}
+        />,
       );
     });
 
     expect(loadStats).toHaveBeenCalledWith('user-1');
+    expect(
+      renderer.root.findByProps({ children: 'Snap Player' }),
+    ).toBeTruthy();
     expect(
       renderer.root.findByProps({ testID: 'profile-stat-value-games' }).props.children,
     ).toBe('4');
@@ -56,7 +64,12 @@ describe('ProfileScreen', () => {
 
     await act(async () => {
       renderer = ReactTestRenderer.create(
-        <ProfileScreen userId="user-1" email="player@example.com" onBack={jest.fn()} />,
+        <ProfileScreen
+          userId="user-1"
+          email="player@example.com"
+          displayName="Snap Player"
+          onBack={jest.fn()}
+        />,
       );
     });
 

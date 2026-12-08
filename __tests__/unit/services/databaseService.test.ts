@@ -7,11 +7,14 @@ import {
   checkAndUnlockAchievements,
   fetchAchievements,
   fetchRecentSessions,
+  fetchUserDisplayName,
   saveGameSession,
+  saveUserDisplayName,
   toLocalDateKey,
 } from '../../../src/services/firebase/databaseService';
 
 const mockAddDoc = jest.fn();
+const mockGetDoc = jest.fn();
 const mockGetDocs = jest.fn();
 const mockSetDoc = jest.fn();
 const mockRunTransaction = jest.fn();
@@ -25,6 +28,37 @@ const mockCollection = jest.fn((_db: unknown, col: string, ...rest: string[]) =>
   rest,
 }));
 
+describe('user display name profile', () => {
+  beforeEach(() => {
+    mockGetDoc.mockReset();
+    mockSetDoc.mockReset();
+  });
+
+  it('saves the display name to the user document without replacing other profile data', async () => {
+    await saveUserDisplayName('user-1', 'Snap Player');
+
+    expect(mockSetDoc).toHaveBeenCalledWith(
+      { col: 'users', id: 'user-1', rest: [] },
+      { displayName: 'Snap Player' },
+      { merge: true },
+    );
+  });
+
+  it('fetches and trims the display name from the user document', async () => {
+    mockGetDoc.mockResolvedValue({
+      exists: () => true,
+      data: () => ({ displayName: '  Snap Player  ' }),
+    });
+
+    await expect(fetchUserDisplayName('user-1')).resolves.toBe('Snap Player');
+    expect(mockGetDoc).toHaveBeenCalledWith({
+      col: 'users',
+      id: 'user-1',
+      rest: [],
+    });
+  });
+});
+
 jest.mock('@react-native-firebase/firestore', () => ({
   getFirestore: jest.fn(() => ({})),
   collection: (db: unknown, col: string, ...rest: string[]) =>
@@ -32,7 +66,7 @@ jest.mock('@react-native-firebase/firestore', () => ({
   doc: (db: unknown, col: string, id: string, ...rest: string[]) =>
     mockDoc(db, col, id, ...rest),
   addDoc: (...args: unknown[]) => mockAddDoc(...args),
-  getDoc: jest.fn(),
+  getDoc: (...args: unknown[]) => mockGetDoc(...args),
   getDocs: (...args: unknown[]) => mockGetDocs(...args),
   setDoc: (...args: unknown[]) => mockSetDoc(...args),
   deleteDoc: jest.fn(),

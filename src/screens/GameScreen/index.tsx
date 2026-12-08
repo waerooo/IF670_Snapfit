@@ -171,11 +171,13 @@ function getRandomChallenge(): ChallengeWithInstruction {
 
 interface GameScreenProps {
   userId?: string; // passed from navigation / auth context
+  displayName?: string;
   onBackToMenu?: () => void;
 }
 
 const GameScreen: React.FC<GameScreenProps> = ({
   userId = 'abidzar-tester',
+  displayName,
   onBackToMenu,
 }) => {
   // Camera permission & device
@@ -230,6 +232,13 @@ const GameScreen: React.FC<GameScreenProps> = ({
   const lastTargetResultRef = useRef<PoseValidationResult | null>(null);
   const isDetectingRef = useRef(false);
   const isSuccessCooldownRef = useRef(false);
+  const playerDisplayName =
+    displayName?.trim() ||
+    (userId === 'guest-player'
+      ? 'Tamu (Guest)'
+      : userId.length > 16
+        ? `${userId.slice(0, 12)}...`
+        : userId);
 
   // Pre-load current user stats so daily streak transition is accurate at game end
   useEffect(() => {
@@ -858,7 +867,7 @@ const GameScreen: React.FC<GameScreenProps> = ({
           <Text style={styles.appTitle}>SnapFit 💪</Text>
           <View style={styles.userBadge}>
             <Text style={styles.userBadgeText}>
-              👤 Account: {userId === 'guest-player' ? 'Guest' : userId.length > 16 ? `${userId.slice(0, 12)}...` : userId}
+              👤 Pemain: {playerDisplayName}
             </Text>
           </View>
           <Text style={styles.infoText}>

@@ -192,6 +192,55 @@ export async function fetchUserStats(userId: string): Promise<UserStats | null> 
   }
 }
 
+/** Save the user's display name in their Firestore profile document. */
+export async function saveUserDisplayName(
+  userId: string,
+  displayName: string,
+): Promise<void> {
+  if (!userId || userId === 'guest-player') {
+    return;
+  }
+
+  try {
+    await setDoc(
+      doc(db, USERS_COL, userId),
+      { displayName },
+      { merge: true },
+    );
+  } catch (err) {
+    console.error('[DB] saveUserDisplayName error:', err);
+    throw err;
+  }
+}
+
+/** Fetch the user's display name from their Firestore profile document. */
+export async function fetchUserDisplayName(
+  userId: string,
+): Promise<string | null> {
+  if (!userId || userId === 'guest-player') {
+    return null;
+  }
+
+  try {
+    const userDoc = await getDoc(doc(db, USERS_COL, userId));
+    const exists =
+      typeof userDoc.exists === 'function'
+        ? userDoc.exists()
+        : Boolean(userDoc.exists);
+    if (!exists) {
+      return null;
+    }
+
+    const displayName = userDoc.data()?.displayName;
+    return typeof displayName === 'string' && displayName.trim()
+      ? displayName.trim()
+      : null;
+  } catch (err) {
+    console.error('[DB] fetchUserDisplayName error:', err);
+    throw err;
+  }
+}
+
 /** Internal: increment aggregate stats & daily streak atomically after each game. */
 async function _incrementUserStats(
   userId: string,
