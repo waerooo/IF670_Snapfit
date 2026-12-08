@@ -1,5 +1,11 @@
 import React from 'react';
-import { ActivityIndicator, StatusBar, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  BackHandler,
+  StatusBar,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { COLORS } from './src/constants';
 import AchievementsScreen from './src/screens/AchievementsScreen';
@@ -46,6 +52,25 @@ function App() {
       setIsLoading(false);
     });
   }, []);
+
+  React.useEffect(() => {
+    const subscription = BackHandler.addEventListener(
+      'hardwareBackPress',
+      () => {
+        if (user && signedInScreen !== 'menu') {
+          setSignedInScreen('menu');
+          return true;
+        }
+        if (!user && showRegistration) {
+          setShowRegistration(false);
+          return true;
+        }
+        return false;
+      },
+    );
+
+    return () => subscription.remove();
+  }, [user, signedInScreen, showRegistration]);
 
   const handleGuestLogin = () => {
     setUser({
