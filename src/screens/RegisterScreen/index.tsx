@@ -38,7 +38,7 @@ function getRegistrationErrorMessage(error: unknown): string {
     case 'auth/email-already-in-use':
       return 'Email is already registered. Please sign in.';
     case 'auth/weak-password':
-      return 'Kata sandi terlalu lemah. Gunakan minimal 12 karakter.';
+      return 'Password is too weak. Use at least 12 characters.';
     case 'auth/operation-not-allowed':
       return 'Email & password sign-up is not enabled in Firebase.';
     case 'auth/network-request-failed':
@@ -79,7 +79,7 @@ function RegisterScreen({
     const normalizedEmail = email.trim();
     const normalizedDisplayName = displayName.trim();
     if (!normalizedDisplayName) {
-      setErrorMessage('Masukkan nama panggilan.');
+      setErrorMessage('Please enter your display name.');
       return;
     }
     if (!normalizedEmail || !password || !confirmPassword) {
@@ -94,12 +94,12 @@ function RegisterScreen({
       return;
     }
     if (password.length < 12) {
-      setErrorMessage('Kata sandi harus terdiri dari minimal 12 karakter.');
+      setErrorMessage('Password must be at least 12 characters.');
       return;
     }
     if (!validatePassword(password)) {
       setErrorMessage(
-        'Kata sandi harus mengandung huruf besar, huruf kecil, angka, dan karakter spesial.',
+        'Password must contain uppercase, lowercase, a number, and a special character.',
       );
       return;
     }
@@ -148,16 +148,16 @@ function RegisterScreen({
             <Text style={styles.heading}>Create Account</Text>
             <Text style={styles.helper}>Sign up to save your game progress.</Text>
 
-            <Text style={styles.label}>Nama Panggilan</Text>
+            <Text style={styles.label}>Display Name</Text>
             <TextInput
-              accessibilityLabel="Nama Panggilan"
+              accessibilityLabel="Display Name"
               autoCapitalize="words"
               autoCorrect={false}
               onChangeText={value => {
                 setDisplayName(value);
                 setErrorMessage('');
               }}
-              placeholder="Nama yang ingin ditampilkan"
+              placeholder="Your display name"
               placeholderTextColor="#77778A"
               returnKeyType="next"
               style={styles.input}
@@ -196,7 +196,7 @@ function RegisterScreen({
                   setErrorMessage('');
                 }}
                 maxLength={MAX_PASSWORD_LENGTH}
-                placeholder="12-30 karakter"
+                placeholder="12-30 characters"
                 placeholderTextColor="#77778A"
                 returnKeyType="next"
                 secureTextEntry={!isPasswordVisible}

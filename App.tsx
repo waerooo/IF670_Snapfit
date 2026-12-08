@@ -115,8 +115,8 @@ function App() {
   const handleGuestLogin = () => {
     setUser({
       uid: 'guest-player',
-      email: 'tamu@snapfit.local',
-      displayName: 'Tamu (Guest)',
+      email: 'guest@snapfit.local',
+      displayName: 'Guest',
     });
     setSignedInScreen('menu');
   };

@@ -235,7 +235,7 @@ const GameScreen: React.FC<GameScreenProps> = ({
   const playerDisplayName =
     displayName?.trim() ||
     (userId === 'guest-player'
-      ? 'Tamu (Guest)'
+      ? 'Guest'
       : userId.length > 16
         ? `${userId.slice(0, 12)}...`
         : userId);
@@ -867,7 +867,7 @@ const GameScreen: React.FC<GameScreenProps> = ({
           <Text style={styles.appTitle}>SnapFit 💪</Text>
           <View style={styles.userBadge}>
             <Text style={styles.userBadgeText}>
-              👤 Pemain: {playerDisplayName}
+              👤 Player: {playerDisplayName}
             </Text>
           </View>
           <Text style={styles.infoText}>

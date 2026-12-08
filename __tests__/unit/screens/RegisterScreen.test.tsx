@@ -41,7 +41,7 @@ describe('RegisterScreen', () => {
 
     expect(createAccount).not.toHaveBeenCalled();
     expect(
-      renderer.root.findByProps({ children: 'Masukkan nama panggilan.' }),
+      renderer.root.findByProps({ children: 'Please enter your display name.' }),
     ).toBeTruthy();
   });
 
@@ -134,7 +134,7 @@ describe('RegisterScreen', () => {
     expect(
       renderer.root.findByProps({
         children:
-          'Kata sandi harus mengandung huruf besar, huruf kecil, angka, dan karakter spesial.',
+          'Password must contain uppercase, lowercase, a number, and a special character.',
       }),
     ).toBeTruthy();
   });
