@@ -5,13 +5,22 @@ import {
   Platform,
   Pressable,
   ScrollView,
+  StatusBar,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { COLORS, SNAP_FIT_APP_NAME } from '../../constants';
+import GlowBackground from '../../components/common/GlowBackground';
+import {
+  PALETTE,
+  RADIUS,
+  SIZES,
+  SNAP_FIT_APP_NAME,
+  SPACING,
+  TYPOGRAPHY,
+} from '../../constants';
 import { signInWithEmailAndPassword } from '../../services/firebase/authService';
 
 interface LoginScreenProps {
@@ -76,6 +85,8 @@ function LoginScreen({ onPressRegister, onPressGuest }: LoginScreenProps) {
 
   return (
     <SafeAreaView style={styles.safeArea}>
+      <GlowBackground />
+      <StatusBar barStyle="dark-content" />
       <KeyboardAvoidingView
         style={styles.flex}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
@@ -86,8 +97,10 @@ function LoginScreen({ onPressRegister, onPressGuest }: LoginScreenProps) {
             <View style={styles.logo}>
               <Text style={styles.logoText}>S</Text>
             </View>
-            <Text style={styles.title}>{SNAP_FIT_APP_NAME}</Text>
-            <Text style={styles.subtitle}>Sign in and start moving</Text>
+            <View style={styles.brandCopy}>
+              <Text style={styles.title}>{SNAP_FIT_APP_NAME}</Text>
+              <Text style={styles.subtitle}>Sign in and start moving</Text>
+            </View>
           </View>
 
           <View style={styles.form}>
@@ -106,7 +119,7 @@ function LoginScreen({ onPressRegister, onPressGuest }: LoginScreenProps) {
                 setErrorMessage('');
               }}
               placeholder="name@email.com"
-              placeholderTextColor="#77778A"
+              placeholderTextColor={PALETTE.inkMuted}
               returnKeyType="next"
               style={styles.input}
               testID="login-email"
@@ -126,7 +139,7 @@ function LoginScreen({ onPressRegister, onPressGuest }: LoginScreenProps) {
                 }}
                 onSubmitEditing={handleSignIn}
                 placeholder="Enter password"
-                placeholderTextColor="#77778A"
+                placeholderTextColor={PALETTE.inkMuted}
                 returnKeyType="go"
                 secureTextEntry={!isPasswordVisible}
                 style={styles.passwordInput}
@@ -164,7 +177,7 @@ function LoginScreen({ onPressRegister, onPressGuest }: LoginScreenProps) {
               ]}
               testID="login-submit">
               {isSubmitting ? (
-                <ActivityIndicator color={COLORS.text} />
+                <ActivityIndicator color={PALETTE.white} />
               ) : (
                 <Text style={styles.submitButtonText}>Sign In</Text>
               )}
@@ -201,89 +214,123 @@ function LoginScreen({ onPressRegister, onPressGuest }: LoginScreenProps) {
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  safeArea: { flex: 1, backgroundColor: COLORS.background },
+  safeArea: {
+    flex: 1,
+    backgroundColor: PALETTE.background,
+    paddingHorizontal: SPACING.screenMargin,
+  },
   content: {
     flexGrow: 1,
     justifyContent: 'center',
-    paddingHorizontal: 28,
-    paddingVertical: 36,
+    paddingVertical: SPACING.lg,
+    gap: SPACING.lg,
   },
-  brand: { alignItems: 'center', marginBottom: 44 },
+  brand: {
+    width: '100%',
+    maxWidth: 440,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: SPACING.md,
+  },
   logo: {
-    width: 64,
-    height: 64,
-    borderRadius: 20,
+    width: 52,
+    height: 52,
+    borderRadius: RADIUS.input,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.primary,
-    marginBottom: 16,
+    backgroundColor: PALETTE.primary,
   },
-  logoText: { color: COLORS.text, fontSize: 34, fontWeight: '800' },
-  title: { color: COLORS.text, fontSize: 30, fontWeight: '800' },
-  subtitle: { color: COLORS.textSecondary, fontSize: 15, marginTop: 6 },
+  logoText: { ...TYPOGRAPHY.headlineLg, color: PALETTE.white },
+  brandCopy: { flex: 1 },
+  title: { ...TYPOGRAPHY.headlineLg, color: PALETTE.onBackground },
+  subtitle: {
+    ...TYPOGRAPHY.bodyMd,
+    color: PALETTE.onBackgroundMuted,
+    marginTop: SPACING.xs,
+  },
   form: {
     width: '100%',
     maxWidth: 440,
     alignSelf: 'center',
-    backgroundColor: COLORS.surface,
-    borderRadius: 24,
-    padding: 24,
+    backgroundColor: PALETTE.panel,
+    borderRadius: RADIUS.card,
+    padding: SPACING.lg,
   },
-  heading: { color: COLORS.text, fontSize: 22, fontWeight: '700' },
-  helper: { color: COLORS.textSecondary, fontSize: 14, marginTop: 6, marginBottom: 24 },
-  label: { color: COLORS.text, fontSize: 14, fontWeight: '600', marginBottom: 8 },
+  heading: { ...TYPOGRAPHY.headlineMd, color: PALETTE.ink },
+  helper: {
+    ...TYPOGRAPHY.bodyMd,
+    color: PALETTE.inkMuted,
+    marginTop: SPACING.xs,
+    marginBottom: SPACING.md,
+  },
+  label: {
+    ...TYPOGRAPHY.labelMd,
+    color: PALETTE.ink,
+    marginBottom: SPACING.xs,
+  },
   input: {
-    height: 52,
+    minHeight: SIZES.inputHeight,
     borderWidth: 1,
-    borderColor: '#343449',
-    borderRadius: 12,
-    color: COLORS.text,
-    fontSize: 15,
-    paddingHorizontal: 14,
-    marginBottom: 20,
+    borderColor: PALETTE.secondaryShadow,
+    borderRadius: RADIUS.input,
+    backgroundColor: PALETTE.panelLight,
+    color: PALETTE.ink,
+    ...TYPOGRAPHY.bodyMd,
+    paddingHorizontal: SPACING.md,
+    marginBottom: SPACING.md,
   },
   passwordField: {
-    minHeight: 52,
+    minHeight: SIZES.inputHeight,
     flexDirection: 'row',
     alignItems: 'center',
     borderWidth: 1,
-    borderColor: '#343449',
-    borderRadius: 12,
-    marginBottom: 8,
+    borderColor: PALETTE.secondaryShadow,
+    borderRadius: RADIUS.input,
+    backgroundColor: PALETTE.panelLight,
+    marginBottom: SPACING.sm,
   },
   passwordInput: {
     flex: 1,
-    color: COLORS.text,
-    fontSize: 15,
-    paddingHorizontal: 14,
-    paddingVertical: 14,
+    color: PALETTE.ink,
+    ...TYPOGRAPHY.bodyMd,
+    paddingHorizontal: SPACING.md,
+    paddingVertical: SPACING.md,
   },
-  visibilityButton: { paddingHorizontal: 12, paddingVertical: 12 },
-  visibilityText: { color: COLORS.primary, fontSize: 13, fontWeight: '600' },
+  visibilityButton: { paddingHorizontal: SPACING.md, paddingVertical: SPACING.md },
+  visibilityText: { ...TYPOGRAPHY.labelMd, color: PALETTE.primary },
   error: {
-    color: '#FF8A80',
-    fontSize: 13,
-    lineHeight: 18,
-    marginTop: 8,
-    marginBottom: 8,
+    ...TYPOGRAPHY.bodyMd,
+    color: PALETTE.danger,
+    marginTop: SPACING.xs,
+    marginBottom: SPACING.xs,
   },
   submitButton: {
-    minHeight: 52,
-    borderRadius: 14,
+    minHeight: SIZES.buttonHeight,
+    borderRadius: RADIUS.button,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: COLORS.primary,
-    marginTop: 16,
+    backgroundColor: PALETTE.primary,
+    marginTop: SPACING.md,
   },
   submitButtonPressed: { opacity: 0.85 },
   submitButtonDisabled: { opacity: 0.65 },
-  submitButtonText: { color: COLORS.text, fontSize: 16, fontWeight: '700' },
-  registerLink: { alignItems: 'center', paddingTop: 20 },
-  registerText: { color: COLORS.textSecondary, fontSize: 14 },
-  registerTextEmphasis: { color: COLORS.primary, fontWeight: '700' },
-  guestLink: { alignItems: 'center', paddingTop: 16, paddingBottom: 4 },
-  guestText: { color: COLORS.textSecondary, fontSize: 13 },
-  guestTextEmphasis: { color: '#00E5FF', fontWeight: '700' },
+  submitButtonText: { ...TYPOGRAPHY.labelLg, color: PALETTE.white },
+  registerLink: { alignItems: 'center', paddingTop: SPACING.md },
+  registerText: { ...TYPOGRAPHY.bodyMd, color: PALETTE.inkMuted },
+  registerTextEmphasis: { color: PALETTE.primary, ...TYPOGRAPHY.labelMd },
+  guestLink: {
+    minHeight: SIZES.inputHeight,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: PALETTE.panelLight,
+    borderWidth: 1,
+    borderColor: PALETTE.secondaryShadow,
+    borderRadius: RADIUS.input,
+    marginTop: SPACING.md,
+  },
+  guestText: { ...TYPOGRAPHY.bodyMd, color: PALETTE.inkMuted },
+  guestTextEmphasis: { color: PALETTE.primary, ...TYPOGRAPHY.labelMd },
 });
 
 export default LoginScreen;
