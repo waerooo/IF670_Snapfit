@@ -14,6 +14,11 @@ import {SafeAreaView} from 'react-native-safe-area-context';
 import Button from '../../components/common/Button';
 import {COLORS, PALETTE, RADIUS, SPACING, TYPOGRAPHY} from '../../constants';
 import { signOut, deleteUser, deleteData } from '../../services/firebase/authService';
+import {
+  backgroundMusic as backgroundMusicPlayer,
+  getSoundEffectsEnabled,
+  setSoundEffectsEnabled,
+} from '../../services/audio';
 
 function getPasswordErrorMessage(error: unknown): string {
   const code =
@@ -72,9 +77,20 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
   onDataDelete,
   onSignOut
 }) => {
-  // TODO: simpan pengaturan audio (AsyncStorage atau Firebase) bila diperlukan
-  const [soundEffect, setSoundEffect] = useState(true);
-  const [backgroundMusic, setBackgroundMusic] = useState(false);
+  const [soundEffect, setSoundEffect] = useState(() => getSoundEffectsEnabled());
+  const [backgroundMusic, setBackgroundMusic] = useState(() =>
+    backgroundMusicPlayer.getEnabled(),
+  );
+
+  const handleSoundEffectChange = (next: boolean) => {
+    setSoundEffect(next);
+    setSoundEffectsEnabled(next);
+  };
+
+  const handleBackgroundMusicChange = (next: boolean) => {
+    setBackgroundMusic(next);
+    backgroundMusicPlayer.setEnabled(next);
+  };
   const [confirmDataDelete, setConfirmDataDelete] = useState(false);
   const [confirmAccountDelete, setConfirmAccountDelete] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
@@ -169,12 +185,12 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
           <SwitchRow
             label="Sound Effect"
             value={soundEffect}
-            onChange={setSoundEffect}
+            onChange={handleSoundEffectChange}
           />
           <SwitchRow
             label="Background Music"
             value={backgroundMusic}
-            onChange={setBackgroundMusic}
+            onChange={handleBackgroundMusicChange}
           />
         </View>
 

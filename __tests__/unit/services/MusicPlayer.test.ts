@@ -102,11 +102,14 @@ describe('MusicPlayer', () => {
   it('tidak memutar apa pun saat dimatikan, dan lanjut saat dinyalakan lagi', () => {
     const {engine, played} = createEngine();
     const player = new MusicPlayer(engine, TRACKS);
+    expect(player.getEnabled()).toBe(true);
     player.setEnabled(false);
+    expect(player.getEnabled()).toBe(false);
     player.start();
     expect(played).toHaveLength(0);
 
     player.setEnabled(true);
+    expect(player.getEnabled()).toBe(true);
     expect(played).toHaveLength(1);
   });
 

@@ -15,6 +15,11 @@ import Button from '../../components/common/Button';
 import {PALETTE, RADIUS, SPACING, TYPOGRAPHY} from '../../constants';
 import {MOCK_STATISTICS} from '../../constants/mockData';
 import type {RootScreenProps} from '../../navigation/types';
+import {
+  backgroundMusic as backgroundMusicPlayer,
+  getSoundEffectsEnabled,
+  setSoundEffectsEnabled,
+} from '../../services/audio';
 
 const SwitchRow: React.FC<{
   label: string;
@@ -35,9 +40,20 @@ const SwitchRow: React.FC<{
 const SettingsScreen: React.FC<RootScreenProps<'Settings'>> = ({
   navigation,
 }) => {
-  // TODO: simpan pengaturan audio (AsyncStorage atau Firebase) bila diperlukan
-  const [soundEffect, setSoundEffect] = useState(true);
-  const [backgroundMusic, setBackgroundMusic] = useState(false);
+  const [soundEffect, setSoundEffect] = useState(() => getSoundEffectsEnabled());
+  const [backgroundMusic, setBackgroundMusic] = useState(() =>
+    backgroundMusicPlayer.getEnabled(),
+  );
+
+  const handleSoundEffectChange = (next: boolean) => {
+    setSoundEffect(next);
+    setSoundEffectsEnabled(next);
+  };
+
+  const handleBackgroundMusicChange = (next: boolean) => {
+    setBackgroundMusic(next);
+    backgroundMusicPlayer.setEnabled(next);
+  };
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   const handleLogOut = () => {
@@ -84,12 +100,12 @@ const SettingsScreen: React.FC<RootScreenProps<'Settings'>> = ({
           <SwitchRow
             label="Sound Effect"
             value={soundEffect}
-            onChange={setSoundEffect}
+            onChange={handleSoundEffectChange}
           />
           <SwitchRow
             label="Background Music"
             value={backgroundMusic}
-            onChange={setBackgroundMusic}
+            onChange={handleBackgroundMusicChange}
           />
         </View>
 

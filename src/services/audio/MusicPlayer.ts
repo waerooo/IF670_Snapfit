@@ -59,6 +59,10 @@ export class MusicPlayer {
     }
   }
 
+  getEnabled(): boolean {
+    return this.isEnabled;
+  }
+
   getCurrentTrack(): MusicTrack | null {
     return this.currentTrack;
   }
