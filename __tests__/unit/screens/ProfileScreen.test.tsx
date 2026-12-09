@@ -3,7 +3,7 @@ import ReactTestRenderer, { act } from 'react-test-renderer';
 import { launchImageLibrary } from 'react-native-image-picker';
 import ProfileScreen from '../../../src/screens/ProfileScreen';
 import { saveUserProfile } from '../../../src/services/firebase/databaseService';
-import { uploadProfilePicture } from '../../../src/services/firebase/storageService';
+import { saveLocalProfilePicture } from '../../../src/services/localProfilePictureService';
 
 jest.mock('react-native-image-picker', () => ({
   launchImageLibrary: jest.fn(),
@@ -13,19 +13,19 @@ jest.mock('../../../src/services/firebase/databaseService', () => ({
   saveUserProfile: jest.fn(),
 }));
 
-jest.mock('../../../src/services/firebase/storageService', () => ({
-  uploadProfilePicture: jest.fn(),
+jest.mock('../../../src/services/localProfilePictureService', () => ({
+  saveLocalProfilePicture: jest.fn(),
 }));
 
 const pickImage = jest.mocked(launchImageLibrary);
 const saveProfile = jest.mocked(saveUserProfile);
-const uploadPicture = jest.mocked(uploadProfilePicture);
+const savePictureLocally = jest.mocked(saveLocalProfilePicture);
 
 describe('ProfileScreen', () => {
   beforeEach(() => {
     pickImage.mockReset();
     saveProfile.mockReset();
-    uploadPicture.mockReset();
+    savePictureLocally.mockReset();
   });
 
   it('saves the edited display name and removes statistics and logout controls', async () => {
@@ -39,7 +39,7 @@ describe('ProfileScreen', () => {
           userId="user-1"
           email="player@example.com"
           displayName="Snap Player"
-          profilePictureUrl={null}
+          profilePictureUri={null}
           isGuest={false}
           onBack={jest.fn()}
           onProfileUpdated={onProfileUpdated}
@@ -53,25 +53,28 @@ describe('ProfileScreen', () => {
         .props.onChangeText('New Player');
     });
     await act(async () => {
-      await renderer.root.findByProps({ testID: 'profile-save' }).props.onPress();
+      await renderer.root
+        .findByProps({ testID: 'profile-save' })
+        .props.onPress();
     });
 
-    expect(saveProfile).toHaveBeenCalledWith('user-1', {
-      displayName: 'New Player',
-      profilePictureUrl: null,
-    });
+    expect(saveProfile).toHaveBeenCalledWith('user-1', 'New Player');
     expect(onProfileUpdated).toHaveBeenCalledWith('New Player', null);
-    expect(renderer.root.findAllByProps({ testID: 'profile-logout' })).toHaveLength(0);
-    expect(renderer.root.findAllByProps({ testID: 'profile-stat-games' })).toHaveLength(0);
+    expect(
+      renderer.root.findAllByProps({ testID: 'profile-logout' }),
+    ).toHaveLength(0);
+    expect(
+      renderer.root.findAllByProps({ testID: 'profile-stat-games' }),
+    ).toHaveLength(0);
   });
 
-  it('selects a gallery image, uploads it, and saves its URL with the profile', async () => {
-    const localUri = 'file:///profile-picture.png';
-    const imageUrl = 'https://storage.example/profile-picture.png';
+  it('saves a selected gallery image locally without sending it to Firebase', async () => {
+    const base64 = 'encoded-local-image';
+    const localUri = 'file:///app/profile-picture.png';
     pickImage.mockResolvedValue({
-      assets: [{ uri: localUri, type: 'image/png' }],
+      assets: [{ uri: 'content://picked-image', base64, type: 'image/png' }],
     });
-    uploadPicture.mockResolvedValue(imageUrl);
+    savePictureLocally.mockResolvedValue(localUri);
     saveProfile.mockResolvedValue(undefined);
     const onProfileUpdated = jest.fn();
     let renderer!: ReactTestRenderer.ReactTestRenderer;
@@ -82,7 +85,7 @@ describe('ProfileScreen', () => {
           userId="user-1"
           email="player@example.com"
           displayName="Snap Player"
-          profilePictureUrl={null}
+          profilePictureUri={null}
           isGuest={false}
           onBack={jest.fn()}
           onProfileUpdated={onProfileUpdated}
@@ -96,17 +99,24 @@ describe('ProfileScreen', () => {
         .props.onPress();
     });
     await act(async () => {
-      await renderer.root.findByProps({ testID: 'profile-save' }).props.onPress();
+      await renderer.root
+        .findByProps({ testID: 'profile-save' })
+        .props.onPress();
     });
 
     expect(pickImage).toHaveBeenCalledWith(
-      expect.objectContaining({ mediaType: 'photo', selectionLimit: 1 }),
+      expect.objectContaining({
+        mediaType: 'photo',
+        selectionLimit: 1,
+        includeBase64: true,
+      }),
     );
-    expect(uploadPicture).toHaveBeenCalledWith('user-1', localUri, 'image/png');
-    expect(saveProfile).toHaveBeenCalledWith('user-1', {
-      displayName: 'Snap Player',
-      profilePictureUrl: imageUrl,
-    });
-    expect(onProfileUpdated).toHaveBeenCalledWith('Snap Player', imageUrl);
+    expect(savePictureLocally).toHaveBeenCalledWith(
+      'user-1',
+      base64,
+      'image/png',
+    );
+    expect(saveProfile).not.toHaveBeenCalled();
+    expect(onProfileUpdated).toHaveBeenCalledWith('Snap Player', localUri);
   });
 });

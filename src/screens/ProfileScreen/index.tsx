@@ -13,31 +13,25 @@ import {
 import { launchImageLibrary } from 'react-native-image-picker';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import GlowBackground from '../../components/common/GlowBackground';
-import {
-  PALETTE,
-  RADIUS,
-  SIZES,
-  SPACING,
-  TYPOGRAPHY,
-} from '../../constants';
+import { PALETTE, RADIUS, SIZES, SPACING, TYPOGRAPHY } from '../../constants';
 import { saveUserProfile } from '../../services/firebase/databaseService';
-import { uploadProfilePicture } from '../../services/firebase/storageService';
+import { saveLocalProfilePicture } from '../../services/localProfilePictureService';
 
 interface ProfileScreenProps {
   userId: string;
   email: string;
   displayName: string;
-  profilePictureUrl: string | null;
+  profilePictureUri: string | null;
   isGuest: boolean;
   onBack: () => void;
   onProfileUpdated: (
     displayName: string,
-    profilePictureUrl: string | null,
+    profilePictureUri: string | null,
   ) => void;
 }
 
 interface SelectedPhoto {
-  uri: string;
+  base64: string;
   contentType?: string;
 }
 
@@ -45,14 +39,16 @@ function ProfileScreen({
   userId,
   email,
   displayName,
-  profilePictureUrl,
+  profilePictureUri,
   isGuest,
   onBack,
   onProfileUpdated,
 }: ProfileScreenProps) {
   const [name, setName] = useState(displayName);
-  const [photoUrl, setPhotoUrl] = useState(profilePictureUrl);
-  const [selectedPhoto, setSelectedPhoto] = useState<SelectedPhoto | null>(null);
+  const [photoUri, setPhotoUri] = useState(profilePictureUri);
+  const [selectedPhoto, setSelectedPhoto] = useState<SelectedPhoto | null>(
+    null,
+  );
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
@@ -60,7 +56,11 @@ function ProfileScreen({
   const normalizedName = name.trim();
   const hasChanges =
     normalizedName !== displayName.trim() || selectedPhoto !== null;
-  const photoUri = selectedPhoto?.uri ?? photoUrl;
+  const previewUri = selectedPhoto
+    ? `data:${selectedPhoto.contentType || 'image/jpeg'};base64,${
+        selectedPhoto.base64
+      }`
+    : photoUri;
   const avatarInitial = normalizedName.charAt(0).toUpperCase() || '?';
 
   const handleSelectPhoto = async () => {
@@ -77,6 +77,7 @@ function ProfileScreen({
         maxWidth: 512,
         maxHeight: 512,
         quality: 0.8,
+        includeBase64: true,
       });
 
       if (result.didCancel) {
@@ -87,11 +88,11 @@ function ProfileScreen({
       }
 
       const asset = result.assets?.[0];
-      if (!asset?.uri) {
-        throw new Error('The selected photo did not provide a local URI.');
+      if (!asset?.base64) {
+        throw new Error('The selected photo did not provide image data.');
       }
 
-      setSelectedPhoto({ uri: asset.uri, contentType: asset.type });
+      setSelectedPhoto({ base64: asset.base64, contentType: asset.type });
     } catch (error) {
       console.warn('[ProfileScreen] Failed to select profile picture:', error);
       setErrorMessage('Could not open the photo library. Please try again.');
@@ -107,23 +108,22 @@ function ProfileScreen({
     setSuccessMessage('');
     setIsSaving(true);
     try {
-      const updatedPhotoUrl = selectedPhoto
-        ? await uploadProfilePicture(
+      const updatedPhotoUri = selectedPhoto
+        ? await saveLocalProfilePicture(
             userId,
-            selectedPhoto.uri,
+            selectedPhoto.base64,
             selectedPhoto.contentType,
           )
-        : photoUrl;
+        : photoUri;
 
-      await saveUserProfile(userId, {
-        displayName: normalizedName,
-        profilePictureUrl: updatedPhotoUrl,
-      });
+      if (normalizedName !== displayName.trim()) {
+        await saveUserProfile(userId, normalizedName);
+      }
 
       setName(normalizedName);
-      setPhotoUrl(updatedPhotoUrl);
+      setPhotoUri(updatedPhotoUri);
       setSelectedPhoto(null);
-      onProfileUpdated(normalizedName, updatedPhotoUrl);
+      onProfileUpdated(normalizedName, updatedPhotoUri);
       setSuccessMessage('Profile updated.');
     } catch (error) {
       console.warn('[ProfileScreen] Failed to save profile:', error);
@@ -140,7 +140,8 @@ function ProfileScreen({
       <ScrollView
         contentContainerStyle={styles.content}
         keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}>
+        showsVerticalScrollIndicator={false}
+      >
         <View style={styles.header}>
           <Pressable
             accessibilityRole="button"
@@ -148,7 +149,8 @@ function ProfileScreen({
             hitSlop={SPACING.md}
             onPress={onBack}
             style={styles.backButton}
-            testID="profile-back">
+            testID="profile-back"
+          >
             <Text style={styles.back}>‹</Text>
           </Pressable>
           <Text numberOfLines={1} style={styles.title}>
@@ -168,11 +170,12 @@ function ProfileScreen({
               pressed && !isGuest && styles.pressed,
               (isGuest || isSaving) && styles.disabled,
             ]}
-            testID="profile-change-picture">
-            {photoUri ? (
+            testID="profile-change-picture"
+          >
+            {previewUri ? (
               <Image
                 accessibilityLabel="Profile picture"
-                source={{ uri: photoUri }}
+                source={{ uri: previewUri }}
                 style={styles.avatarImage}
               />
             ) : (
@@ -229,9 +232,7 @@ function ProfileScreen({
           {!isGuest ? (
             <Pressable
               accessibilityRole="button"
-              disabled={
-                isSaving || !normalizedName || !hasChanges
-              }
+              disabled={isSaving || !normalizedName || !hasChanges}
               onPress={handleSave}
               style={({ pressed }) => [
                 styles.saveButton,
@@ -239,7 +240,8 @@ function ProfileScreen({
                 (isSaving || !normalizedName || !hasChanges) &&
                   styles.saveButtonDisabled,
               ]}
-              testID="profile-save">
+              testID="profile-save"
+            >
               {isSaving ? (
                 <ActivityIndicator color={PALETTE.white} />
               ) : (

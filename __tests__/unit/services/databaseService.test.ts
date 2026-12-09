@@ -20,15 +20,19 @@ const mockGetDoc = jest.fn();
 const mockGetDocs = jest.fn();
 const mockSetDoc = jest.fn();
 const mockRunTransaction = jest.fn();
-const mockDoc = jest.fn((_db: unknown, col: string, id: string, ...rest: string[]) => ({
-  col,
-  id,
-  rest,
-}));
-const mockCollection = jest.fn((_db: unknown, col: string, ...rest: string[]) => ({
-  col,
-  rest,
-}));
+const mockDoc = jest.fn(
+  (_db: unknown, col: string, id: string, ...rest: string[]) => ({
+    col,
+    id,
+    rest,
+  }),
+);
+const mockCollection = jest.fn(
+  (_db: unknown, col: string, ...rest: string[]) => ({
+    col,
+    rest,
+  }),
+);
 
 describe('user display name profile', () => {
   beforeEach(() => {
@@ -60,7 +64,7 @@ describe('user display name profile', () => {
     });
   });
 
-  it('fetches the display name and profile picture URL together', async () => {
+  it('fetches the display name without using a stored profile picture URL', async () => {
     mockGetDoc.mockResolvedValue({
       exists: () => true,
       data: () => ({
@@ -71,22 +75,15 @@ describe('user display name profile', () => {
 
     await expect(fetchUserProfile('user-1')).resolves.toEqual({
       displayName: 'Snap Player',
-      profilePictureUrl: 'https://storage.example/profile.png',
     });
   });
 
   it('saves profile fields without replacing existing stats', async () => {
-    await saveUserProfile('user-1', {
-      displayName: 'Snap Player',
-      profilePictureUrl: 'https://storage.example/profile.png',
-    });
+    await saveUserProfile('user-1', 'Snap Player');
 
     expect(mockSetDoc).toHaveBeenCalledWith(
       { col: 'users', id: 'user-1', rest: [] },
-      {
-        displayName: 'Snap Player',
-        profilePictureUrl: 'https://storage.example/profile.png',
-      },
+      { displayName: 'Snap Player' },
       { merge: true },
     );
   });
@@ -273,7 +270,9 @@ describe('achievements evaluation and auto-unlock', () => {
 
   it('evaluates first-game, totalPoses, bestScore, accuracy, and streak criteria', () => {
     const firstGame = DEFAULT_ACHIEVEMENTS.find(a => a.id === 'first-game')!;
-    const sharpshooter = DEFAULT_ACHIEVEMENTS.find(a => a.id === 'sharpshooter')!;
+    const sharpshooter = DEFAULT_ACHIEVEMENTS.find(
+      a => a.id === 'sharpshooter',
+    )!;
     const streak3 = DEFAULT_ACHIEVEMENTS.find(a => a.id === 'streak-3')!;
 
     expect(
@@ -371,9 +370,18 @@ describe('achievements evaluation and auto-unlock', () => {
   it('fetches recent sessions and sorts descending by timestamp without composite index', async () => {
     mockGetDocs.mockResolvedValue({
       docs: [
-        { id: 's1', data: () => ({ userId: 'user-1', score: 10, timestamp: 1000 }) },
-        { id: 's3', data: () => ({ userId: 'user-1', score: 30, timestamp: 3000 }) },
-        { id: 's2', data: () => ({ userId: 'user-1', score: 20, timestamp: 2000 }) },
+        {
+          id: 's1',
+          data: () => ({ userId: 'user-1', score: 10, timestamp: 1000 }),
+        },
+        {
+          id: 's3',
+          data: () => ({ userId: 'user-1', score: 30, timestamp: 3000 }),
+        },
+        {
+          id: 's2',
+          data: () => ({ userId: 'user-1', score: 20, timestamp: 2000 }),
+        },
       ],
     });
 

@@ -14,14 +14,22 @@ import {
   where,
   serverTimestamp,
   runTransaction,
-  deleteDoc
+  deleteDoc,
 } from '@react-native-firebase/firestore';
-import type { QueryDocumentSnapshot, Transaction } from '@react-native-firebase/firestore';
+import type {
+  QueryDocumentSnapshot,
+  Transaction,
+} from '@react-native-firebase/firestore';
 import {
   DEFAULT_ACHIEVEMENTS,
   evaluateAchievementUnlock,
 } from '../../constants/achievements';
-import type { GameSession, UserStats, StatsUpdateResult, Achievement } from '../../types';
+import type {
+  GameSession,
+  UserStats,
+  StatsUpdateResult,
+  Achievement,
+} from '../../types';
 
 // ── Collections ──────────────────────────────────────────────
 
@@ -61,7 +69,12 @@ export function calculateNextStreak(
   current: Partial<UserStats> | undefined,
   lastPlayedAt: number | undefined,
   sessionTimestamp: number,
-): { streakFrom: number; streakTo: number; bestStreak: number; lastStreakDate: string } {
+): {
+  streakFrom: number;
+  streakTo: number;
+  bestStreak: number;
+  lastStreakDate: string;
+} {
   const streakFrom = current?.currentStreak ?? 0;
   const todayKey = toLocalDateKey(sessionTimestamp);
   const previousKey =
@@ -129,7 +142,9 @@ export async function saveGameSession(
       .then(result => {
         onStatsUpdated?.(result);
       })
-      .catch(e => console.warn('[Firestore] _incrementUserStats async note:', e));
+      .catch(e =>
+        console.warn('[Firestore] _incrementUserStats async note:', e),
+      );
 
     return docRef.id;
   } catch (err) {
@@ -157,11 +172,17 @@ export async function fetchRecentSessions(
     const snap = await getDocs(q);
 
     return snap.docs
-      .map((d: QueryDocumentSnapshot) => ({
-        id: d.id,
-        ...(d.data() as object),
-      } as GameSession))
-      .sort((a: GameSession, b: GameSession) => (b.timestamp ?? 0) - (a.timestamp ?? 0))
+      .map(
+        (d: QueryDocumentSnapshot) =>
+          ({
+            id: d.id,
+            ...(d.data() as object),
+          } as GameSession),
+      )
+      .sort(
+        (a: GameSession, b: GameSession) =>
+          (b.timestamp ?? 0) - (a.timestamp ?? 0),
+      )
       .slice(0, limitCount);
   } catch (err) {
     console.error('[DB] fetchRecentSessions error:', err);
@@ -174,7 +195,9 @@ export async function fetchRecentSessions(
 /**
  * Fetch aggregate stats for the signed-in user's profile.
  */
-export async function fetchUserStats(userId: string): Promise<UserStats | null> {
+export async function fetchUserStats(
+  userId: string,
+): Promise<UserStats | null> {
   if (!userId || userId === 'guest-player') {
     return null;
   }
@@ -182,7 +205,8 @@ export async function fetchUserStats(userId: string): Promise<UserStats | null> 
   try {
     const docRef = doc(db, USERS_COL, userId);
     const d = await getDoc(docRef);
-    const exists = typeof d.exists === 'function' ? d.exists() : Boolean(d.exists);
+    const exists =
+      typeof d.exists === 'function' ? d.exists() : Boolean(d.exists);
     if (!exists) return null;
     const data = d.data() as { stats?: UserStats } | undefined;
     return data?.stats ?? null;
@@ -194,12 +218,6 @@ export async function fetchUserStats(userId: string): Promise<UserStats | null> 
 
 export interface UserProfileData {
   displayName: string | null;
-  profilePictureUrl: string | null;
-}
-
-export interface UserProfileUpdate {
-  displayName: string;
-  profilePictureUrl: string | null;
 }
 
 /** Fetch the user's editable profile fields from Firestore. */
@@ -222,15 +240,10 @@ export async function fetchUserProfile(
 
     const data = userDoc.data();
     const displayName = data?.displayName;
-    const profilePictureUrl = data?.profilePictureUrl;
     return {
       displayName:
         typeof displayName === 'string' && displayName.trim()
           ? displayName.trim()
-          : null,
-      profilePictureUrl:
-        typeof profilePictureUrl === 'string' && profilePictureUrl.trim()
-          ? profilePictureUrl.trim()
           : null,
     };
   } catch (err) {
@@ -249,11 +262,7 @@ export async function saveUserDisplayName(
   }
 
   try {
-    await setDoc(
-      doc(db, USERS_COL, userId),
-      { displayName },
-      { merge: true },
-    );
+    await setDoc(doc(db, USERS_COL, userId), { displayName }, { merge: true });
   } catch (err) {
     console.error('[DB] saveUserDisplayName error:', err);
     throw err;
@@ -268,31 +277,24 @@ export async function fetchUserDisplayName(
   return profile?.displayName ?? null;
 }
 
-/** Update the user's display name and profile picture URL in Firestore. */
+/** Save the user's display name in Firestore. */
 export async function saveUserProfile(
   userId: string,
-  profile: UserProfileUpdate,
+  displayName: string,
 ): Promise<void> {
   if (!userId || userId === 'guest-player') {
     throw new Error('Cannot save a profile for a guest user.');
   }
 
-  const displayName = profile.displayName.trim();
-  if (!displayName) {
+  const normalizedDisplayName = displayName.trim();
+  if (!normalizedDisplayName) {
     throw new Error('Display name cannot be empty.');
-  }
-
-  const profileData: { displayName: string; profilePictureUrl?: string } = {
-    displayName,
-  };
-  if (profile.profilePictureUrl) {
-    profileData.profilePictureUrl = profile.profilePictureUrl;
   }
 
   try {
     await setDoc(
       doc(db, USERS_COL, userId),
-      profileData,
+      { displayName: normalizedDisplayName },
       { merge: true },
     );
   } catch (err) {
@@ -310,7 +312,8 @@ async function _incrementUserStats(
 
   return runTransaction(db, async (tx: Transaction) => {
     const d = await tx.get(userDocRef);
-    const exists = typeof d.exists === 'function' ? d.exists() : Boolean(d.exists);
+    const exists =
+      typeof d.exists === 'function' ? d.exists() : Boolean(d.exists);
     const data = exists
       ? (d.data() as { stats?: UserStats; lastPlayedAt?: number })
       : undefined;
@@ -329,14 +332,12 @@ async function _incrementUserStats(
     const newPoses = current.totalPoses + session.poseCount;
     const newBest = Math.max(current.bestScore, session.score);
     const newAvgAcc = Math.round(
-      (current.averageAccuracy * current.totalGames + session.accuracy) / newTotal,
+      (current.averageAccuracy * current.totalGames + session.accuracy) /
+        newTotal,
     );
 
-    const { streakFrom, streakTo, bestStreak, lastStreakDate } = calculateNextStreak(
-      current,
-      data?.lastPlayedAt,
-      session.timestamp,
-    );
+    const { streakFrom, streakTo, bestStreak, lastStreakDate } =
+      calculateNextStreak(current, data?.lastPlayedAt, session.timestamp);
 
     const updatedStats: UserStats = {
       totalGames: newTotal,
@@ -382,16 +383,18 @@ async function _ensureMasterAchievements(): Promise<Achievement[]> {
         id: d.id,
         ...(d.data() as Omit<Achievement, 'id' | 'unlockedAt'>),
       }))
-      .sort((a: Achievement, b: Achievement) => (a.order ?? 999) - (b.order ?? 999));
+      .sort(
+        (a: Achievement, b: Achievement) => (a.order ?? 999) - (b.order ?? 999),
+      );
   }
 
   // Attempt to seed default catalog into Firestore when collection is empty
   await Promise.all(
     DEFAULT_ACHIEVEMENTS.map(ach => {
       const { id, ...payload } = ach;
-      return setDoc(doc(db, ACHIEVEMENTS_COL, id), payload, { merge: true }).catch(
-        () => undefined,
-      );
+      return setDoc(doc(db, ACHIEVEMENTS_COL, id), payload, {
+        merge: true,
+      }).catch(() => undefined);
     }),
   );
 
@@ -402,13 +405,20 @@ async function _ensureMasterAchievements(): Promise<Achievement[]> {
  * Fetch all achievements for the Achievement screen.
  * Unlocked achievements have `unlockedAt` set.
  */
-export async function fetchAchievements(userId: string): Promise<Achievement[]> {
+export async function fetchAchievements(
+  userId: string,
+): Promise<Achievement[]> {
   if (!userId || userId === 'guest-player') {
     return DEFAULT_ACHIEVEMENTS;
   }
 
   try {
-    const userAchColRef = collection(db, USERS_COL, userId, 'unlockedAchievements');
+    const userAchColRef = collection(
+      db,
+      USERS_COL,
+      userId,
+      'unlockedAchievements',
+    );
     const [masterList, userSnap] = await Promise.all([
       _ensureMasterAchievements(),
       getDocs(userAchColRef),
@@ -454,7 +464,13 @@ export async function checkAndUnlockAchievements(
 
       if (evaluateAchievementUnlock(ach, stats, sessionAccuracy)) {
         const unlockedAt = Date.now();
-        const achDocRef = doc(db, USERS_COL, userId, 'unlockedAchievements', ach.id);
+        const achDocRef = doc(
+          db,
+          USERS_COL,
+          userId,
+          'unlockedAchievements',
+          ach.id,
+        );
         await setDoc(achDocRef, { unlockedAt });
 
         newlyUnlocked.push({ ...ach, unlockedAt });
@@ -477,7 +493,10 @@ export async function deleteUserData(userId: string): Promise<void> {
 
   await deleteDoc(doc(db, USERS_COL, userId));
 
-  const sessionsQuery = query(collection(db, SESSIONS_COL), where('userId', '==', userId));
+  const sessionsQuery = query(
+    collection(db, SESSIONS_COL),
+    where('userId', '==', userId),
+  );
   const unlockedCol = collection(db, USERS_COL, userId, 'unlockedAchievements');
   const [sessionsSnap, unlockedSnap] = await Promise.all([
     getDocs(sessionsQuery),
@@ -485,7 +504,11 @@ export async function deleteUserData(userId: string): Promise<void> {
   ]);
 
   await Promise.all([
-    ...sessionsSnap.docs.map((sessionDoc: QueryDocumentSnapshot) => deleteDoc(sessionDoc.ref)),
-    ...unlockedSnap.docs.map((achDoc: QueryDocumentSnapshot) => deleteDoc(achDoc.ref)),
+    ...sessionsSnap.docs.map((sessionDoc: QueryDocumentSnapshot) =>
+      deleteDoc(sessionDoc.ref),
+    ),
+    ...unlockedSnap.docs.map((achDoc: QueryDocumentSnapshot) =>
+      deleteDoc(achDoc.ref),
+    ),
   ]);
 }

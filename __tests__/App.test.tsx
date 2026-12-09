@@ -7,19 +7,20 @@ import { BackHandler } from 'react-native';
 import ReactTestRenderer, { act } from 'react-test-renderer';
 import App from '../App';
 
-jest.mock('react-native-safe-area-context', () =>
-  require('react-native-safe-area-context/jest/mock').default,
+jest.mock(
+  'react-native-safe-area-context',
+  () => require('react-native-safe-area-context/jest/mock').default,
 );
 
 jest.mock('react-native-image-picker', () => ({
   launchImageLibrary: jest.fn(),
 }));
 
-jest.mock('../src/services/firebase/storageService', () => ({
-  uploadProfilePicture: jest.fn(),
-}));
-
 jest.mock('../src/screens/GameScreen', () => () => null);
+
+jest.mock('../src/services/localProfilePictureService', () => ({
+  fetchLocalProfilePicture: jest.fn().mockResolvedValue(null),
+}));
 
 jest.mock('../src/services/firebase/authService', () => ({
   createUserWithEmailAndPassword: jest.fn(),
@@ -53,10 +54,12 @@ describe('Android hardware back navigation', () => {
 
   test('returns from RegisterScreen to LoginScreen on back press', async () => {
     let backHandler: (() => boolean) | undefined;
-    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, cb) => {
-      backHandler = cb as () => boolean;
-      return { remove: jest.fn() };
-    });
+    jest
+      .spyOn(BackHandler, 'addEventListener')
+      .mockImplementation((_event, cb) => {
+        backHandler = cb as () => boolean;
+        return { remove: jest.fn() };
+      });
 
     let renderer!: ReactTestRenderer.ReactTestRenderer;
     await act(async () => {
@@ -68,7 +71,9 @@ describe('Android hardware back navigation', () => {
     await act(async () => {
       renderer.root.findByProps({ testID: 'login-register' }).props.onPress();
     });
-    expect(renderer.root.findByProps({ testID: 'register-submit' })).toBeTruthy();
+    expect(
+      renderer.root.findByProps({ testID: 'register-submit' }),
+    ).toBeTruthy();
 
     let handled = false;
     await act(async () => {
@@ -80,10 +85,12 @@ describe('Android hardware back navigation', () => {
 
   test('returns from signed-in sub-screen to HomeScreen menu on back press', async () => {
     let backHandler: (() => boolean) | undefined;
-    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_event, cb) => {
-      backHandler = cb as () => boolean;
-      return { remove: jest.fn() };
-    });
+    jest
+      .spyOn(BackHandler, 'addEventListener')
+      .mockImplementation((_event, cb) => {
+        backHandler = cb as () => boolean;
+        return { remove: jest.fn() };
+      });
 
     let renderer!: ReactTestRenderer.ReactTestRenderer;
     await act(async () => {
@@ -98,7 +105,9 @@ describe('Android hardware back navigation', () => {
     await act(async () => {
       renderer.root.findByProps({ testID: 'menu-statistics' }).props.onPress();
     });
-    expect(renderer.root.findByProps({ testID: 'statistics-back' })).toBeTruthy();
+    expect(
+      renderer.root.findByProps({ testID: 'statistics-back' }),
+    ).toBeTruthy();
 
     let handled = false;
     await act(async () => {

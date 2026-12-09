@@ -17,6 +17,7 @@ import RegisterScreen from './src/screens/RegisterScreen';
 import StatisticsScreen from './src/screens/StatisticsScreen';
 import { observeAuthState } from './src/services/firebase/authService';
 import { fetchUserProfile } from './src/services/firebase/databaseService';
+import { fetchLocalProfilePicture } from './src/services/localProfilePictureService';
 import SettingsScreenWIP from './src/screens/SettingScreenWIP';
 
 type SignedInScreen =
@@ -31,17 +32,21 @@ interface ActiveUser {
   uid: string;
   email: string;
   displayName: string;
-  profilePictureUrl: string | null;
+  profilePictureUri: string | null;
 }
 
 function App() {
   const [user, setUser] = React.useState<ActiveUser | null>(null);
   const [isLoading, setIsLoading] = React.useState(true);
   const [showRegistration, setShowRegistration] = React.useState(false);
-  const [signedInScreen, setSignedInScreen] = React.useState<SignedInScreen>('menu');
+  const [signedInScreen, setSignedInScreen] =
+    React.useState<SignedInScreen>('menu');
   const authChangeId = React.useRef(0);
   const registeredProfiles = React.useRef(
-    new Map<string, { displayName: string; profilePictureUrl: string | null }>(),
+    new Map<
+      string,
+      { displayName: string; profilePictureUri: string | null }
+    >(),
   );
 
   React.useEffect(() => {
@@ -53,45 +58,36 @@ function App() {
         const fallbackDisplayName = email.split('@')[0] || 'SnapFit';
         setIsLoading(true);
 
-        fetchUserProfile(authenticatedUser.uid)
-          .then(profile => {
-            if (!isMounted || currentAuthChangeId !== authChangeId.current) {
-              return;
-            }
-            const registeredProfile = registeredProfiles.current.get(
-              authenticatedUser.uid,
-            );
-            setUser({
-              uid: authenticatedUser.uid,
-              email,
-              displayName:
-                registeredProfile?.displayName ??
-                profile?.displayName ??
-                fallbackDisplayName,
-              profilePictureUrl:
-                registeredProfile?.profilePictureUrl ??
-                profile?.profilePictureUrl ??
-                null,
-            });
-            setIsLoading(false);
-          })
-          .catch(error => {
+        Promise.all([
+          fetchUserProfile(authenticatedUser.uid).catch(error => {
             console.warn('[App] Failed to load user profile:', error);
-            if (!isMounted || currentAuthChangeId !== authChangeId.current) {
-              return;
-            }
-            const registeredProfile = registeredProfiles.current.get(
-              authenticatedUser.uid,
-            );
-            setUser({
-              uid: authenticatedUser.uid,
-              email,
-              displayName:
-                registeredProfile?.displayName ?? fallbackDisplayName,
-              profilePictureUrl: registeredProfile?.profilePictureUrl ?? null,
-            });
-            setIsLoading(false);
+            return null;
+          }),
+          fetchLocalProfilePicture(authenticatedUser.uid).catch(error => {
+            console.warn('[App] Failed to load local profile picture:', error);
+            return null;
+          }),
+        ]).then(([profile, localProfilePictureUri]) => {
+          if (!isMounted || currentAuthChangeId !== authChangeId.current) {
+            return;
+          }
+          const registeredProfile = registeredProfiles.current.get(
+            authenticatedUser.uid,
+          );
+          setUser({
+            uid: authenticatedUser.uid,
+            email,
+            displayName:
+              registeredProfile?.displayName ??
+              profile?.displayName ??
+              fallbackDisplayName,
+            profilePictureUri:
+              registeredProfile?.profilePictureUri ??
+              localProfilePictureUri ??
+              null,
           });
+          setIsLoading(false);
+        });
       } else {
         registeredProfiles.current.clear();
         setUser(current => (current?.uid === 'guest-player' ? current : null));
@@ -131,7 +127,7 @@ function App() {
       uid: 'guest-player',
       email: 'guest@snapfit.local',
       displayName: 'Guest',
-      profilePictureUrl: null,
+      profilePictureUri: null,
     });
     setSignedInScreen('menu');
   };
@@ -141,9 +137,9 @@ function App() {
     email: string,
     displayName: string,
   ) => {
-    const profilePictureUrl = null;
-    registeredProfiles.current.set(uid, { displayName, profilePictureUrl });
-    setUser({ uid, email, displayName, profilePictureUrl });
+    const profilePictureUri = null;
+    registeredProfiles.current.set(uid, { displayName, profilePictureUri });
+    setUser({ uid, email, displayName, profilePictureUri });
     setSignedInScreen('menu');
     setShowRegistration(false);
     setIsLoading(false);
@@ -151,13 +147,13 @@ function App() {
 
   const handleProfileUpdated = (
     displayName: string,
-    profilePictureUrl: string | null,
+    profilePictureUri: string | null,
   ) => {
     if (!user || user.uid === 'guest-player') {
       return;
     }
 
-    const updatedProfile = { displayName, profilePictureUrl };
+    const updatedProfile = { displayName, profilePictureUri };
     registeredProfiles.current.set(user.uid, updatedProfile);
     setUser(current =>
       current?.uid === user.uid ? { ...current, ...updatedProfile } : current,
@@ -174,7 +170,7 @@ function App() {
     registeredProfiles.current.clear();
     setUser(null);
     setSignedInScreen('menu');
-  }
+  };
 
   return (
     <SafeAreaProvider>
@@ -188,7 +184,7 @@ function App() {
           userId={user.uid}
           email={user.email}
           displayName={user.displayName}
-          profilePictureUrl={user.profilePictureUrl}
+          profilePictureUri={user.profilePictureUri}
           isGuest={user.uid === 'guest-player'}
           onBack={() => setSignedInScreen('menu')}
           onProfileUpdated={handleProfileUpdated}
