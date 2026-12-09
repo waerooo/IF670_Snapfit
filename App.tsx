@@ -218,6 +218,7 @@ function App() {
           userId={user.uid}
           email={user.email}
           displayName={user.displayName}
+          profilePictureUri={user.profilePictureUri}
           onOpenProfile={() => setSignedInScreen('profile')}
           onStartGame={() => setSignedInScreen('game')}
           onOpenSetting={() => setSignedInScreen('settings')}

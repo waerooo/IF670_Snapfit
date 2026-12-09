@@ -75,4 +75,45 @@ describe('HomeScreen', () => {
     expect(onOpenStatistics).toHaveBeenCalledTimes(1);
     expect(onOpenAchievements).toHaveBeenCalledTimes(1);
   });
+
+  it('renders profilePictureUri in header when provided and falls back to initial otherwise', async () => {
+    loadStats.mockResolvedValue(null);
+    let renderer!: ReactTestRenderer.ReactTestRenderer;
+
+    await act(async () => {
+      renderer = ReactTestRenderer.create(
+        <HomeScreen
+          userId="user-1"
+          email="player@example.com"
+          displayName="Abidzar"
+          profilePictureUri="data:image/jpeg;base64,abc123"
+          onOpenProfile={jest.fn()}
+          onStartGame={jest.fn()}
+        />,
+      );
+    });
+
+    const image = renderer.root.findByProps({ testID: 'menu-profile-image' });
+    expect(image.props.source).toEqual({
+      uri: 'data:image/jpeg;base64,abc123',
+    });
+
+    await act(async () => {
+      renderer.update(
+        <HomeScreen
+          userId="user-1"
+          email="player@example.com"
+          displayName="Abidzar"
+          profilePictureUri={null}
+          onOpenProfile={jest.fn()}
+          onStartGame={jest.fn()}
+        />,
+      );
+    });
+
+    expect(
+      renderer.root.findAllByProps({ testID: 'menu-profile-image' }),
+    ).toHaveLength(0);
+    expect(renderer.root.findByProps({ testID: 'menu-profile' }).findByProps({ children: 'A' })).toBeTruthy();
+  });
 });

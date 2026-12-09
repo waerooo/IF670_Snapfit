@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Image,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -24,6 +25,7 @@ interface HomeScreenProps {
   userId?: string;
   email: string;
   displayName?: string;
+  profilePictureUri?: string | null;
   onOpenProfile: () => void;
   onStartGame: () => void;
   onOpenSetting?: () => void;
@@ -35,6 +37,7 @@ function HomeScreen({
   userId,
   email,
   displayName: providedDisplayName,
+  profilePictureUri,
   onOpenProfile,
   onStartGame,
   onOpenSetting,
@@ -91,7 +94,16 @@ function HomeScreen({
               pressed && styles.pressed,
             ]}
             testID="menu-profile">
-            <Text style={styles.profileButtonText}>{avatarLetter}</Text>
+            {profilePictureUri ? (
+              <Image
+                accessibilityLabel="Profile picture"
+                source={{ uri: profilePictureUri }}
+                style={styles.profileButtonImage}
+                testID="menu-profile-image"
+              />
+            ) : (
+              <Text style={styles.profileButtonText}>{avatarLetter}</Text>
+            )}
           </Pressable>
         </View>
 
@@ -231,6 +243,11 @@ const styles = StyleSheet.create({
     borderColor: PALETTE.secondaryShadow,
     backgroundColor: PALETTE.panel,
     borderRadius: RADIUS.pill,
+    overflow: 'hidden',
+  },
+  profileButtonImage: {
+    width: '100%',
+    height: '100%',
   },
   profileButtonText: { ...TYPOGRAPHY.labelLg, color: PALETTE.ink },
   greetingCard: {
@@ -287,8 +304,21 @@ const styles = StyleSheet.create({
     marginTop: SPACING.xs,
     paddingHorizontal: SPACING.md,
   },
-  playButtonText: { ...TYPOGRAPHY.labelLg, color: PALETTE.white },
-  playButtonArrow: { color: PALETTE.white, fontSize: 22, fontWeight: '700' },
+  playButtonText: {
+    ...TYPOGRAPHY.labelLg,
+    color: PALETTE.white,
+    includeFontPadding: false,
+    textAlignVertical: 'center',
+  },
+  playButtonArrow: {
+    color: PALETTE.white,
+    fontSize: 20,
+    lineHeight: 20,
+    fontWeight: '700',
+    includeFontPadding: false,
+    textAlignVertical: 'center',
+    marginTop: -2,
+  },
   sectionTitle: {
     ...TYPOGRAPHY.headlineMd,
     color: PALETTE.onBackground,
