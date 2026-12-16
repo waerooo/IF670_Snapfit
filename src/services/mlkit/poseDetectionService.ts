@@ -10,6 +10,7 @@
 import {NativeModules, Platform} from 'react-native';
 import type {DetectedPose, PoseLandmark} from '../../types';
 import {PoseLandmarkType} from '../../types';
+import {devError, devWarn} from '../../utils/devLog';
 
 // ── Native Module Bridge ─────────────────────────────────────
 
@@ -60,7 +61,7 @@ export async function detectPoseFromPhoto(
   assertAndroid();
 
   if (!MLKitPoseDetection) {
-    console.warn(
+    devWarn(
       '[PoseDetection] Native module not linked. ' +
       'Run `npx react-native run-android` to rebuild.',
     );
@@ -72,7 +73,7 @@ export async function detectPoseFromPhoto(
     if (!raw) return null;
     return JSON.parse(raw) as DetectedPose;
   } catch (err) {
-    console.error('[PoseDetection] detectPoseFromPhoto error:', err);
+    devError('[PoseDetection] detectPoseFromPhoto error:', err);
     return null;
   }
 }
@@ -98,7 +99,7 @@ export async function detectPoseFromBase64(
     if (!raw) return null;
     return JSON.parse(raw) as DetectedPose;
   } catch (err) {
-    console.error('[PoseDetection] detectPoseFromBase64 error:', err);
+    devError('[PoseDetection] detectPoseFromBase64 error:', err);
     return null;
   }
 }

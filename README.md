@@ -97,6 +97,6 @@ npx tsc --noEmit
 npx jest --runInBand
 ```
 
-Current automated status: `npx tsc --noEmit` passes with `0` errors; `npx jest --runInBand` passes `16/21` suites (`102/102` tests), while `5` scaffold files remain empty placeholders (`poseDetectionService.test.ts`, `scoreUtils.test.ts`, `useGameTimer.test.ts`, `gameFlow.test.ts`, `navigation.e2e.ts`).
+Current automated status: `npx tsc --noEmit` passes with `0` errors; `npx jest --runInBand` passes `18/18` suites (`110/110` tests).
 
 For release APK signing, architecture details, and production limitations, see [`DEPLOYMENT.md`](./DEPLOYMENT.md).

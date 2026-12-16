@@ -38,6 +38,7 @@ import {
   saveGameSession,
 } from '../../services/firebase/databaseService';
 import { COLORS, GAME_DURATION_SECONDS } from '../../constants';
+import { devWarn } from '../../utils/devLog';
 import type {
   GameStatus,
   GameChallenge,
@@ -255,7 +256,7 @@ const GameScreen: React.FC<GameScreenProps> = ({
           userStatsRef.current = stats;
         }
       })
-      .catch(err => console.warn('[GameScreen] fetchUserStats note:', err));
+      .catch(err => devWarn('[GameScreen] fetchUserStats note:', err));
 
     return () => {
       isCurrent = false;
@@ -489,11 +490,11 @@ const GameScreen: React.FC<GameScreenProps> = ({
             }
           })
           .catch(err =>
-            console.warn('[GameScreen] Achievement check note:', err),
+            devWarn('[GameScreen] Achievement check note:', err),
           );
       },
     )
-      .catch(err => console.warn('[GameScreen] Session save note:', err))
+      .catch(err => devWarn('[GameScreen] Session save note:', err))
       .finally(() => setIsSaving(false));
   }, [resetHold, userId]);
 

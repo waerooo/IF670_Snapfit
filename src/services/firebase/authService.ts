@@ -10,6 +10,7 @@ import {
 } from '@react-native-firebase/auth';
 import type { User } from '@react-native-firebase/auth';
 import { deleteUserData } from './databaseService';
+import { devWarn } from '../../utils/devLog';
 
 type AuthModule = ReturnType<typeof getAuth>;
 
@@ -20,7 +21,7 @@ function getAuthSafe(): AuthModule | null {
     try {
       authInstance = getAuth();
     } catch (e) {
-      console.warn('[authService] Firebase Auth native module not ready:', e);
+      devWarn('[authService] Firebase Auth native module not ready:', e);
       return null;
     }
   }
@@ -38,7 +39,7 @@ export function observeAuthState(
     }
     return onAuthStateChanged(auth, onUserChanged);
   } catch (err) {
-    console.warn('[authService] observeAuthState error:', err);
+    devWarn('[authService] observeAuthState error:', err);
     onUserChanged(null);
     return () => {};
   }
@@ -84,7 +85,7 @@ export async function deleteUser(password: string) {
   try {
     await deleteUserData(user.uid);
   } catch (err) {
-    console.warn('[authService] deleteUserData cleanup warning:', err);
+    devWarn('[authService] deleteUserData cleanup warning:', err);
   }
   await firebaseDeleteUser(user);
 }
