@@ -16,6 +16,7 @@ import GlowBackground from '../../components/common/GlowBackground';
 import { PALETTE, RADIUS, SIZES, SPACING, TYPOGRAPHY } from '../../constants';
 import { saveUserProfile } from '../../services/firebase/databaseService';
 import { saveLocalProfilePicture } from '../../services/localProfilePictureService';
+import { devWarn } from '../../utils/devLog';
 
 interface ProfileScreenProps {
   userId: string;
@@ -94,7 +95,7 @@ function ProfileScreen({
 
       setSelectedPhoto({ base64: asset.base64, contentType: asset.type });
     } catch (error) {
-      console.warn('[ProfileScreen] Failed to select profile picture:', error);
+      devWarn('[ProfileScreen] Failed to select profile picture:', error);
       setErrorMessage('Could not open the photo library. Please try again.');
     }
   };
@@ -126,7 +127,7 @@ function ProfileScreen({
       onProfileUpdated(normalizedName, updatedPhotoUri);
       setSuccessMessage('Profile updated.');
     } catch (error) {
-      console.warn('[ProfileScreen] Failed to save profile:', error);
+      devWarn('[ProfileScreen] Failed to save profile:', error);
       setErrorMessage('Could not save your profile. Please try again.');
     } finally {
       setIsSaving(false);

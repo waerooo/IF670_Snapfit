@@ -30,6 +30,7 @@ import type {
   StatsUpdateResult,
   Achievement,
 } from '../../types';
+import { devError, devLog, devWarn } from '../../utils/devLog';
 
 // ── Collections ──────────────────────────────────────────────
 
@@ -113,9 +114,7 @@ export async function saveGameSession(
     return `guest-local-${Date.now()}`;
   }
 
-  if (__DEV__) {
-    console.log('[Firestore] Attempting to save gameSession:', session);
-  }
+  devLog('[Firestore] Attempting to save gameSession:', session);
   let timeoutId: ReturnType<typeof setTimeout> | undefined;
   try {
     const colRef = collection(db, SESSIONS_COL);
@@ -133,9 +132,7 @@ export async function saveGameSession(
 
     const docRef = await Promise.race([savePromise, timeoutPromise]);
     clearTimeout(timeoutId);
-    if (__DEV__) {
-      console.log('[Firestore] SUCCESS! Document created with ID:', docRef.id);
-    }
+    devLog('[Firestore] SUCCESS! Document created with ID:', docRef.id);
 
     // Update aggregate stats & daily streak asynchronously (non-blocking)
     _incrementUserStats(session.userId, session)
@@ -143,13 +140,13 @@ export async function saveGameSession(
         onStatsUpdated?.(result);
       })
       .catch(e =>
-        console.warn('[Firestore] _incrementUserStats async note:', e),
+        devWarn('[Firestore] _incrementUserStats async note:', e),
       );
 
     return docRef.id;
   } catch (err) {
     clearTimeout(timeoutId);
-    console.error('[Firestore] FAILED to save gameSession:', err);
+    devError('[Firestore] FAILED to save gameSession:', err);
     return `local-${Date.now()}`;
   }
 }
@@ -185,7 +182,7 @@ export async function fetchRecentSessions(
       )
       .slice(0, limitCount);
   } catch (err) {
-    console.error('[DB] fetchRecentSessions error:', err);
+    devError('[DB] fetchRecentSessions error:', err);
     return [];
   }
 }
@@ -211,7 +208,7 @@ export async function fetchUserStats(
     const data = d.data() as { stats?: UserStats } | undefined;
     return data?.stats ?? null;
   } catch (err) {
-    console.error('[DB] fetchUserStats error:', err);
+    devError('[DB] fetchUserStats error:', err);
     throw err;
   }
 }
@@ -247,7 +244,7 @@ export async function fetchUserProfile(
           : null,
     };
   } catch (err) {
-    console.error('[DB] fetchUserProfile error:', err);
+    devError('[DB] fetchUserProfile error:', err);
     throw err;
   }
 }
@@ -264,7 +261,7 @@ export async function saveUserDisplayName(
   try {
     await setDoc(doc(db, USERS_COL, userId), { displayName }, { merge: true });
   } catch (err) {
-    console.error('[DB] saveUserDisplayName error:', err);
+    devError('[DB] saveUserDisplayName error:', err);
     throw err;
   }
 }
@@ -298,7 +295,7 @@ export async function saveUserProfile(
       { merge: true },
     );
   } catch (err) {
-    console.error('[DB] saveUserProfile error:', err);
+    devError('[DB] saveUserProfile error:', err);
     throw err;
   }
 }
@@ -437,7 +434,7 @@ export async function fetchAchievements(
       unlockedAt: unlockedMap.get(ach.id),
     }));
   } catch (err) {
-    console.error('[DB] fetchAchievements error:', err);
+    devError('[DB] fetchAchievements error:', err);
     return DEFAULT_ACHIEVEMENTS;
   }
 }
@@ -479,7 +476,7 @@ export async function checkAndUnlockAchievements(
 
     return newlyUnlocked;
   } catch (err) {
-    console.error('[DB] checkAndUnlockAchievements error:', err);
+    devError('[DB] checkAndUnlockAchievements error:', err);
     return [];
   }
 }

@@ -19,6 +19,7 @@ import {
   getSoundEffectsEnabled,
   setSoundEffectsEnabled,
 } from '../../services/audio';
+import { devWarn } from '../../utils/devLog';
 
 function getPasswordErrorMessage(error: unknown): string {
   const code =
@@ -107,7 +108,7 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
     try {
       await signOut();
     } catch (e) {
-      console.warn('[SettingScreen] SignOut error (proceeding to reset local state):', e);
+      devWarn('[SettingScreen] SignOut error (proceeding to reset local state):', e);
     } finally {
       setIsLoggingOut(false);
       if (onSignOut) {
@@ -129,7 +130,7 @@ const SettingsScreenWIP: React.FC<SettingsScreenProps> = ({
         onBack();
       }
     } catch (e) {
-      console.warn('[SettingScreen] Data delete error: ', e);
+      devWarn('[SettingScreen] Data delete error: ', e);
       setConfirmDataDelete(false);
     } finally {
       setIsDeleting(false);

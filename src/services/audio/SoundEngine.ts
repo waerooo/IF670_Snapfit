@@ -1,5 +1,6 @@
 import type {AudioEngine} from './MusicPlayer';
 import type {MusicTrack} from './musicPlaylist';
+import {devWarn} from '../../utils/devLog';
 
 const MUSIC_VOLUME = 0.5;
 
@@ -38,7 +39,7 @@ export class SoundEngine implements AudioEngine {
       player.setVolume(MUSIC_VOLUME);
       player.playSoundFile(track.file, 'mp3');
     } catch (error) {
-      console.warn('[SoundEngine] gagal memutar', track.file, error);
+      devWarn('[SoundEngine] gagal memutar', track.file, error);
       this.clearSubscription();
     }
   }
@@ -66,7 +67,7 @@ export class SoundEngine implements AudioEngine {
       const loaded = require('react-native-sound-player');
       return loaded.default ?? loaded;
     } catch (error) {
-      console.warn('[SoundEngine] react-native-sound-player tidak tersedia:', error);
+      devWarn('[SoundEngine] react-native-sound-player tidak tersedia:', error);
       return null;
     }
   }
